@@ -1,0 +1,88 @@
+{
+  "version": "v3.0.8",
+  "spec_section": "§3.3 + D49.3 (multi-party preimage extension)",
+  "spec_doc": "onde/docs/onde_technical_spec_v3.0.md",
+  "decision_doc": "onde/docs/SPEC_DECISIONS.md (D49.1..D49.7)",
+  "description": "Cross-implementation conformance vectors for the D49 multi-party canonical preimage. Every conformant implementation (Java, Python, Go, Rust, …) MUST produce the listed preimage_hex AND expected_hash for the listed input fields. The multi_party_indicator byte (0x01 = REQUIRED_ALL, 0x02 = THRESHOLD) is inserted in the preimage immediately after producer_key_fingerprint per D49.3. For multi_party_indicator = 0x00 (single-party), the preimage is byte-identical to §3.3 (D43.5 byte-identity preserved); see canonical-vectors.json for the single-party golden vectors A and B.",
+  "encoding_notes": [
+    "All multi-byte integers are big-endian.",
+    "multi_party_indicator is 1 byte: 0x01 = REQUIRED_ALL, 0x02 = THRESHOLD.",
+    "additional_signers_count is a Java signed int32 (4 bytes BE).",
+    "additional_signers entries are 32 raw bytes each.",
+    "threshold_required (only present when indicator == 0x02) is a Java signed int32 (4 bytes BE) in [1, 1 + len(additional_signers)].",
+    "intended_after_total_bytes follows the multi-party block (NOT the indicator)."
+  ],
+  "vectors": [
+    {
+      "id": "C-required-all-2-of-2",
+      "description": "REQUIRED_ALL with one additional co-signer (2 signers total). The minimum non-trivial multi-party preimage — verifies the indicator byte (0x01), the 4-byte additional_signers_count = 1, and the single 32-byte co-signer fingerprint immediately preceding intended_after.",
+      "fields": {
+        "parent_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hlc": 1234567890123,
+        "schema_hash": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "producer_key_fingerprint": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "multi_party_indicator": 1,
+        "additional_signers": [
+          "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+        ],
+        "threshold_required": 0,
+        "intended_after": [],
+        "payload": "6d756c74692d322d6f662d32"
+      },
+      "preimage_hex": "00000000000000000000000000000000000000000000000000000000000000000000011f71fb04cb0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f0100000001606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000c6d756c74692d322d6f662d32",
+      "expected_hash": "31dd697ce97666b626b5554fcf0e63797d25fc87ba4af70d98f4476a627a8e07",
+      "verdict": "VALID"
+    },
+    {
+      "id": "D-threshold-3-of-5",
+      "description": "THRESHOLD M-of-N with M=3, N=5 (1 primary + 4 additional signers). Verifies the indicator byte (0x02), the 4-byte additional_signers_count = 4, the four 32-byte fingerprints in canonical order, and the 4-byte threshold_required = 3 immediately following the additional_signers list. Intended_after empty; payload is a board-decision marker.",
+      "fields": {
+        "parent_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "hlc": 99,
+        "schema_hash": "2020202020202020202020202020202020202020202020202020202020202020",
+        "producer_key_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "multi_party_indicator": 2,
+        "additional_signers": [
+          "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+          "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+          "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"
+        ],
+        "threshold_required": 3,
+        "intended_after": [],
+        "payload": "626f6172642d6465636973696f6e2d233432"
+      },
+      "preimage_hex": "111111111111111111111111111111111111111111111111111111111111111100000000000000632020202020202020202020202020202020202020202020202020202020202020aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0200000004b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3000000030000000000000012626f6172642d6465636973696f6e2d233432",
+      "expected_hash": "40f510b83e3a6a3941165cbf2bb536e6341f2d7dd97be9f76a32b2399ae25d08",
+      "verdict": "VALID"
+    },
+    {
+      "id": "E-tampered-multisig-cosigner-bytefllip",
+      "description": "Tampered REQUIRED_ALL: identical to vector C except the FIRST byte of the additional_signers[0] fingerprint has been flipped from 0x60 to 0x61. Demonstrates that the tampered preimage produces a hash distinct from vector C — the cryptographic property that lets a verifier detect signer-list tampering. A signature collected for vector C does not validate against this preimage; reject as 'tampered-multisig'.",
+      "fields": {
+        "parent_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hlc": 1234567890123,
+        "schema_hash": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "producer_key_fingerprint": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "multi_party_indicator": 1,
+        "additional_signers": [
+          "616162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+        ],
+        "threshold_required": 0,
+        "intended_after": [],
+        "payload": "6d756c74692d322d6f662d32"
+      },
+      "preimage_hex": "00000000000000000000000000000000000000000000000000000000000000000000011f71fb04cb0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f0100000001616162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000c6d756c74692d322d6f662d32",
+      "expected_hash": "99036807b7025d4df6919bb35de5c1049c078750eb34cc8db1176b3bd813753c",
+      "verdict": "VALID_HASH_BUT_TAMPER_OF_VECTOR_C",
+      "tamper_relationship": {
+        "of_vector": "C-required-all-2-of-2",
+        "byte_offset_in_preimage": 109,
+        "byte_old": "60",
+        "byte_new": "61",
+        "field": "additional_signers[0][0]"
+      }
+    }
+  ],
+  "cross_impl_closed_by": "F-15 / D-WASM-1 (prompt 09.07.2). The Rust/WASM verifier ports the D49 multi-party canonical preimage byte-for-byte (`onde-verify-wasm/src/canonical.rs`); the Rust integration test `onde-verify-wasm/tests/multi_party_vectors.rs` reads this fixture and asserts every listed `preimage_hex` and `expected_hash` matches the Rust port. Java + Python + WASM now reach three-way agreement on D49 multi-party vectors C, D, E. The earlier `cross_impl_skip = [\"wasm\"]` declaration removed in 09.07.2."
+}

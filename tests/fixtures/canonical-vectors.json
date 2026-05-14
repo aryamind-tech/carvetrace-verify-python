@@ -1,0 +1,46 @@
+{
+  "version": "v3.0",
+  "spec_section": "\u00a73.3 Canonical encoding (normative)",
+  "spec_doc": "onde/docs/onde_technical_spec_v3.0.md",
+  "description": "Golden test vectors anchoring cross-implementation conformance for the canonical preimage encoding. Every conformant implementation (Java, Python, Go, Rust, \u2026) MUST produce the listed preimage_hex AND expected_hash for the listed input fields. Any byte-level divergence is a spec violation, NOT an implementation bug.",
+  "encoding_notes": [
+    "All multi-byte integers are big-endian.",
+    "hlc is a Java signed int64 (DataOutputStream.writeLong); negative values are legal and use two's-complement.",
+    "Length fields (intended_after_total_bytes, payload_length) are Java signed int32 (DataOutputStream.writeInt).",
+    "intended_after_total_bytes equals len(intended_after) * 32, NOT the count.",
+    "All 32-byte fields (parent_hash, schema_hash, producer_key_fingerprint, intended_after entries) are raw bytes with no length prefix."
+  ],
+  "vectors": [
+    {
+      "id": "A-genesis-no-intended-after",
+      "description": "Genesis-parent event with no intended_after references and a short inline payload. The minimum-complexity vector \u2014 verifies the fixed-size header concatenation, the empty-intended_after length encoding (4-byte zero), and the payload length prefix.",
+      "fields": {
+        "parent_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hlc": 1234567890123,
+        "schema_hash": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "producer_key_fingerprint": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "intended_after": [],
+        "payload": "68656c6c6f20776f726c64"
+      },
+      "preimage_hex": "00000000000000000000000000000000000000000000000000000000000000000000011f71fb04cb0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f000000000000000b68656c6c6f20776f726c64",
+      "expected_hash": "21d1f9a9158537e13317990f95942f710ee272cd71faf88e0a6d7e08b063b573"
+    },
+    {
+      "id": "B-non-genesis-two-intended-after-negative-hlc",
+      "description": "Non-genesis-parent event with two intended_after references, longer payload, and negative HLC. Verifies non-zero parent_hash, negative-HLC two's-complement encoding, non-empty intended_after concatenation with the correct total-bytes length prefix, and a non-trivial payload.",
+      "fields": {
+        "parent_hash": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "hlc": -1,
+        "schema_hash": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+        "producer_key_fingerprint": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+        "intended_after": [
+          "e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        "payload": "54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f67"
+      },
+      "preimage_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ffffffffffffffffa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf00000040e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff11111111111111111111111111111111111111111111111111111111111111110000002b54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f67",
+      "expected_hash": "b3676a2e9d7eb57c668e646f6ab37f598df74ccac154cf8d8350f8039ce0e97c"
+    }
+  ]
+}

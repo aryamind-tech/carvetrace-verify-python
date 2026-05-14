@@ -1,0 +1,643 @@
+{
+  "summary": {
+    "fixtures": 28,
+    "full_agreements": 28,
+    "disagreements": 0
+  },
+  "axis_mapping": {
+    "01_MAGIC_BYTES": "file_format",
+    "02_CBOR_HEADER_PARSE": "file_format",
+    "03_HEADER_FIELD_SET": "file_format",
+    "04_PAYLOAD_LENGTH": "file_format",
+    "05_PAYLOAD_HASH": "file_format",
+    "06_PROTOBUF_PARSE": "file_format",
+    "07_VERSION": "file_format",
+    "08_PRODUCER_FINGERPRINT": "producer_identity",
+    "09_TRUST": null,
+    "10_SCHEMA_HASHES": "schema_references",
+    "11_CHAIN_ALGORITHM": "chain_integrity",
+    "12_ANCHOR_PATH_COUNTS": "chain_integrity",
+    "13_MERKLE_RECONSTRUCT_*": "merkle_inclusion",
+    "14_SUBJECT_ENDPOINTS": "chain_integrity",
+    "15_SIGNATURE_RECONSTRUCT": "signature",
+    "16_SIGNATURE_VERIFY": "signature"
+  },
+  "rows": [
+    {
+      "fixture": "V01-vector-a-genesis-single-leaf.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V02-sample-payments-static-site-demo.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V03-witness-demo-events-1-to-25.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V04-witness-demo-events-26-to-50.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V05-witness-demo-events-51-to-75.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V06-witness-demo-events-76-to-100.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V07-multi-segment-2.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V08-multi-segment-3.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "V09-multi-segment-5.owp",
+      "kind": "valid",
+      "python": {
+        "verdict": "VERIFIED",
+        "step_id": null,
+        "axis": null,
+        "attribution": null
+      },
+      "java": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T01-bad-magic.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "01_MAGIC_BYTES",
+        "axis": "file_format",
+        "attribution": "file"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "bad magic \u2014 not an .owp file"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T02-truncated-magic-only.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "02_CBOR_HEADER_PARSE",
+        "axis": "file_format",
+        "attribution": "header"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header",
+        "reason": "CBOR header is not a map"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T03-truncated-last-byte.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "04_PAYLOAD_LENGTH",
+        "axis": "file_format",
+        "attribution": "file"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "payload length mismatch: header.len=514 but file has 513 trailing bytes"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T04-trailing-junk.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "04_PAYLOAD_LENGTH",
+        "axis": "file_format",
+        "attribution": "file"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "payload length mismatch: header.len=514 but file has 536 trailing bytes"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T05-header-byte-flip.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "02_CBOR_HEADER_PARSE",
+        "axis": "file_format",
+        "attribution": "header"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header",
+        "reason": "malformed CBOR header \u2014 bundle structure does not match .owp v1 framing"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T06-payload-byte-flip.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "05_PAYLOAD_HASH",
+        "axis": "file_format",
+        "attribution": "header.h"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header.h",
+        "reason": "header.h does not match SHA-256 over payload bytes"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T07-signature-last-byte-flip.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "16_SIGNATURE_VERIFY",
+        "axis": "signature",
+        "attribution": "OndeWitnessProof.proof_signature"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "signature",
+        "attribution": "OndeWitnessProof.proof_signature",
+        "reason": "ECDSA P-256 signature does not verify under the producer's public key"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T08-signature-first-byte-flip.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "16_SIGNATURE_VERIFY",
+        "axis": "signature",
+        "attribution": "OndeWitnessProof.proof_signature"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "signature",
+        "attribution": "OndeWitnessProof.proof_signature",
+        "reason": "ECDSA P-256 signature does not verify under the producer's public key"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T09-fingerprint-string-mismatch.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "08_PRODUCER_FINGERPRINT",
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint",
+        "reason": "key_fingerprint does not match SHA-256 of embedded SPKI DER"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T11-chain-algorithm-wrong.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "03_HEADER_FIELD_SET",
+        "axis": "file_format",
+        "attribution": "header.alg"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "alg",
+        "reason": "unsupported header.alg: 'BLAKE3' (this verifier supports 'SHA256')"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T12-subject-from-hash-mismatch.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "14_SUBJECT_ENDPOINTS",
+        "axis": "chain_integrity",
+        "attribution": "ProofSubject.from_hash"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "chain_integrity",
+        "attribution": "ProofSubject.from_hash",
+        "reason": "subject.from_hash does not match anchors[0]"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T13-producer-pubkey-replaced.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "08_PRODUCER_FINGERPRINT",
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint",
+        "reason": "key_fingerprint does not match SHA-256 of embedded SPKI DER"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T14-header-alg-blake3.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "03_HEADER_FIELD_SET",
+        "axis": "file_format",
+        "attribution": "header.alg"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "alg",
+        "reason": "unsupported header.alg: 'BLAKE3' (this verifier supports 'SHA256')"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T15-truncated-8-bytes.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "04_PAYLOAD_LENGTH",
+        "axis": "file_format",
+        "attribution": "file"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "payload length mismatch: header.len=514 but file has 506 trailing bytes"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T16-header-break-byte-zeroed.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "02_CBOR_HEADER_PARSE",
+        "axis": "file_format",
+        "attribution": "header"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header",
+        "reason": "malformed CBOR header \u2014 bundle structure does not match .owp v1 framing"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T17-header-h-byte-flip.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "05_PAYLOAD_HASH",
+        "axis": "file_format",
+        "attribution": "header.h"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header.h",
+        "reason": "header.h does not match SHA-256 over payload bytes"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T18-payload-length-lie-plus-one.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "04_PAYLOAD_LENGTH",
+        "axis": "file_format",
+        "attribution": "file"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "payload length mismatch: header.len=515 but file has 514 trailing bytes"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T19-header-ct-wrong.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "03_HEADER_FIELD_SET",
+        "axis": "file_format",
+        "attribution": "header.ct"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "ct",
+        "reason": "unsupported header.ct: 'application/onde.witness.v9' (this verifier supports 'application/onde.witness.v1')"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    },
+    {
+      "fixture": "T20-trailing-single-byte.owp",
+      "kind": "tampered",
+      "python": {
+        "verdict": "FAILED",
+        "step_id": "04_PAYLOAD_LENGTH",
+        "axis": "file_format",
+        "attribution": "file"
+      },
+      "java": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "payload length mismatch: header.len=514 but file has 515 trailing bytes"
+      },
+      "agreement": {
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true
+      }
+    }
+  ]
+}

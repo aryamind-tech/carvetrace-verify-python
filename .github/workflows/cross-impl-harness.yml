@@ -1,0 +1,122 @@
+# Cross-implementation conformance harness for the Python cross-impl verifier.
+#
+# Runs on every PR + push to main. Three gates, in order:
+#
+#   1. Python unit tests (preimage, trace, parser, merkle, signature, orchestrator)
+#   2. Corpus harness — Python verifier vs expected.json (verdict + step ID + attribution)
+#   3. Cross-impl harness — Java verifier vs Python verifier over the same corpus
+#
+# The Java verifier is built from the sibling onde-verify repo. We check it out
+# alongside this repo and run `mvn -DskipTests package` to produce the shaded CLI jar.
+#
+# Failing builds in this test artefact do NOT block the customer product release
+# (per the validation-gate position note at the top of prompt 09.06). The harness
+# is the regression check; if it red-lights, a spec or implementation patch is
+# needed before the next release tag goes out.
+
+name: Cross-impl harness
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  cross-impl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out onde-verify-python
+        uses: actions/checkout@v4
+        with:
+          path: onde-verify-python
+
+      - name: Check out onde-verify (Java reference) — same ref as triggering branch
+        uses: actions/checkout@v4
+        with:
+          repository: aryamind-tech/onde-verify
+          # Match by ref name where possible (PR branch ↔ same-named branch on
+          # onde-verify), fall through to main otherwise. Cross-repo PR
+          # coordination relies on co-named branches; for now main is the
+          # default — refine when the first cross-repo PR campaign needs it.
+          ref: main
+          path: onde-verify
+          # Default GITHUB_TOKEN has read access only to the workflow's own
+          # repo; cloning the private sibling needs a PAT with `repo` scope.
+          token: ${{ secrets.ONDE_CROSS_REPO_PAT }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-m2-${{ hashFiles('onde-verify/**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest cryptography
+          # cbor2 + protobuf are NOT required — the verifier hand-rolls
+          # both per the prompt's "force a careful reading of the spec"
+          # design choice. Only cryptography (ECDSA primitive) and pytest
+          # (test runner) are needed.
+
+      - name: Build prerequisite Apache 2.0 modules
+        # onde-verify depends on onde-protocol; in CI we only build what
+        # onde-verify pulls. If the dependency tree changes (e.g.
+        # onde-sdk-java gets pulled in), extend this step.
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          # onde-verify's pom declares a <repositories> entry for
+          # github-onde-protocol; its committed settings.xml binds the
+          # <server> id to ${env.GITHUB_TOKEN_READ}. ONDE_CROSS_REPO_PAT's
+          # `repo` scope did NOT grant GitHub Packages read in practice
+          # (401 against maven.pkg.github.com), so ONDE_PACKAGES_PAT is
+          # now bound to this repo as well.
+          GITHUB_TOKEN_READ: ${{ secrets.ONDE_PACKAGES_PAT }}
+          GITHUB_TOKEN_WRITE: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Build onde-verify with whatever it needs from local Maven cache or
+          # transitive resolution. Skip tests on the Java side — we're using
+          # its CLI jar, not testing it here.
+          cd onde-verify
+          mvn -DskipTests -s settings.xml package -q
+          # Confirm the shaded CLI jar exists where run_cross_impl.py expects it.
+          ls -la target/onde-verify-*-cli.jar
+
+      - name: Run Python unit tests
+        run: |
+          cd onde-verify-python
+          python3 -m pytest tests/ -v --tb=short
+
+      - name: Run corpus harness (Python verifier vs expected.json)
+        run: |
+          cd onde-verify-python
+          python3 tools/run_corpus.py
+
+      - name: Run cross-impl harness (Java verifier vs Python verifier)
+        run: |
+          cd onde-verify-python
+          python3 tools/run_cross_impl.py
+
+      - name: Upload cross-impl report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-impl-report
+          path: onde-verify-python/tests/corpus/cross_impl_report.json
+          retention-days: 30

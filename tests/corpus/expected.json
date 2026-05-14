@@ -1,0 +1,170 @@
+{
+  "T01-bad-magic.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "01_MAGIC_BYTES",
+    "attribution": "file",
+    "description": "Replace the 4-byte 'OWP1' magic prefix with 'BAD!'."
+  },
+  "T02-truncated-magic-only.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "02_CBOR_HEADER_PARSE",
+    "attribution": "header",
+    "description": "Truncate the file to its first 4 bytes (just the magic). Header CBOR parse fails."
+  },
+  "T03-truncated-last-byte.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "04_PAYLOAD_LENGTH",
+    "attribution": "file",
+    "description": "Drop the last byte of the file. The header reports a length that no longer matches; step 4 fails."
+  },
+  "T04-trailing-junk.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "04_PAYLOAD_LENGTH",
+    "attribution": "file",
+    "description": "Append 22 trailing bytes of garbage after the payload. File length exceeds cbor_end + header.len."
+  },
+  "T05-header-byte-flip.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "02_CBOR_HEADER_PARSE",
+    "attribution": "header",
+    "description": "Flip a byte at offset 5 (deep in the CBOR header). The header structurally fails to parse."
+  },
+  "T06-payload-byte-flip.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "05_PAYLOAD_HASH",
+    "attribution": "header.h",
+    "description": "Flip the first byte of the protobuf payload. SHA-256 of payload no longer matches header.h; step 5 fails."
+  },
+  "T07-signature-last-byte-flip.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "16_SIGNATURE_VERIFY",
+    "attribution": "OndeWitnessProof.proof_signature",
+    "description": "Flip the last byte of OndeWitnessProof.proof_signature; recompute header.h to bypass step 5. Signature verification fails at step 16."
+  },
+  "T08-signature-first-byte-flip.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "16_SIGNATURE_VERIFY",
+    "attribution": "OndeWitnessProof.proof_signature",
+    "description": "Flip the first byte of proof_signature; recompute header.h. Signature verification fails at step 16."
+  },
+  "T09-fingerprint-string-mismatch.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "08_PRODUCER_FINGERPRINT",
+    "attribution": "ProducerIdentity.key_fingerprint",
+    "description": "Replace ProducerIdentity.key_fingerprint with 64 zero hex characters; recompute header.h. Step 8 detects the SHA-256(SPKI DER) \u2260 declared mismatch."
+  },
+  "T11-chain-algorithm-wrong.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "03_HEADER_FIELD_SET",
+    "attribution": "header.alg",
+    "description": "Replace ChainProof.algorithm 'SHA256' with 'BLAKE3'; recompute header.h. Step 11 fails. (Note: this also mutates the FIRST occurrence of 'SHA256' which is in header.alg \u2014 the mutation actually surfaces at step 3 because header.alg is checked earlier than ChainProof.algorithm.)"
+  },
+  "T12-subject-from-hash-mismatch.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "14_SUBJECT_ENDPOINTS",
+    "attribution": "ProofSubject.from_hash",
+    "description": "Replace ProofSubject.from_hash 32-zero-bytes with 32 0xff bytes (a non-genesis sentinel); recompute header.h. Step 14 fails because subject.from_hash != anchors[0]."
+  },
+  "T13-producer-pubkey-replaced.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "08_PRODUCER_FINGERPRINT",
+    "attribution": "ProducerIdentity.key_fingerprint",
+    "description": "Replace ProducerIdentity.public_key_pem with a freshly-generated P-256 PEM of the same length; recompute header.h. Step 8 fails because recomputed SHA-256(DER(SPKI)) doesn't match declared fingerprint."
+  },
+  "T14-header-alg-blake3.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "03_HEADER_FIELD_SET",
+    "attribution": "header.alg",
+    "description": "Replace header.alg 'SHA256' with 'BLAKE3' (length-preserving). Step 3 fails with unsupported header.alg."
+  },
+  "T15-truncated-8-bytes.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "04_PAYLOAD_LENGTH",
+    "attribution": "file",
+    "description": "Drop the last 8 bytes of the file (truncates the signature DER). Step 4 fails because actual file length is now less than cbor_end + header.len."
+  },
+  "T16-header-break-byte-zeroed.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "02_CBOR_HEADER_PARSE",
+    "attribution": "header",
+    "description": "Zero the trailing CBOR break byte (0xff) inside the indefinite-length header map. The CBOR parser consumes past the intended map end. Step 2 fails."
+  },
+  "T17-header-h-byte-flip.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "05_PAYLOAD_HASH",
+    "attribution": "header.h",
+    "description": "Flip a byte in the declared header.h field. The verifier's recomputed SHA-256 of payload no longer matches; step 5 fails."
+  },
+  "T18-payload-length-lie-plus-one.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "04_PAYLOAD_LENGTH",
+    "attribution": "file",
+    "description": "Increase header.len by 1. Actual file length is now less than cbor_end + claimed-len. Step 4 fails."
+  },
+  "T19-header-ct-wrong.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "03_HEADER_FIELD_SET",
+    "attribution": "header.ct",
+    "description": "Replace header.ct 'application/onde.witness.v1' with 'application/onde.witness.v9' (length-preserving). Step 3 fails."
+  },
+  "T20-trailing-single-byte.owp": {
+    "verdict": "FAIL",
+    "first_failure_step": "04_PAYLOAD_LENGTH",
+    "attribution": "file",
+    "description": "Append a single zero byte after the payload. File length exceeds cbor_end + header.len by 1. Step 4 fails."
+  },
+  "V01-vector-a-genesis-single-leaf.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "Valid baseline. Verifier MUST PASS."
+  },
+  "V02-sample-payments-static-site-demo.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "Valid baseline. Verifier MUST PASS."
+  },
+  "V03-witness-demo-events-1-to-25.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "Valid baseline. Verifier MUST PASS."
+  },
+  "V04-witness-demo-events-26-to-50.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "Valid baseline. Verifier MUST PASS."
+  },
+  "V05-witness-demo-events-51-to-75.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "Valid baseline. Verifier MUST PASS."
+  },
+  "V06-witness-demo-events-76-to-100.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "Valid baseline. Verifier MUST PASS."
+  },
+  "V07-multi-segment-2.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "D43.8 multi-segment: 2 segments × 5 leaves. anchors=[genesis, root_0, root_1]; merkle_paths[0] non-empty (boundary-event leaf prefix + sibling steps); merkle_paths[1] empty (last segment is full-audit). Verifier MUST PASS."
+  },
+  "V08-multi-segment-3.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "D43.8 multi-segment: 3 segments × 7 leaves. anchors length 4; two non-empty leaf-prefixed paths plus a final empty path. Verifier MUST PASS."
+  },
+  "V09-multi-segment-5.owp": {
+    "verdict": "PASS",
+    "first_failure_step": null,
+    "attribution": null,
+    "description": "D43.8 multi-segment: 5 segments × 4 leaves. anchors length 6; four non-empty leaf-prefixed paths plus a final empty path. Verifier MUST PASS."
+  }
+}
