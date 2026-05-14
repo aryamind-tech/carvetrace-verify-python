@@ -1,0 +1,32 @@
+{
+  "version": "v0.2",
+  "description": "Cross-impl roundtrip vectors for AI/Article-12 event payload schemas (ai_event.proto). These payloads live INSIDE OndeEvent.payload bytes — they do NOT modify the canonical preimage (§3.3 of the technical spec). Every implementation must serialize a fixed AiInferenceEvent and produce identical bytes.",
+  "schema_doc": "carvetrace-protocol/proto/ai_event.proto",
+  "vectors": [
+    {
+      "id": "AI-01-ai-inference-event-minimal",
+      "description": "AiInferenceEvent with all required fields populated. Verifies model_id (string), model_version_hash (32 bytes), input_data_reference (string), decision (string), confidence (double), inference_hlc (int64).",
+      "fields": {
+        "model_id": "test-model-v1.0",
+        "model_version_hash_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "input_data_reference": "s3://test/inputs/abc123",
+        "decision": "APPROVED",
+        "confidence": 0.94,
+        "inference_hlc": 1234567890123
+      }
+    },
+    {
+      "id": "AI-02-human-oversight-event",
+      "description": "HumanOversightEvent referencing an inference. Verifies reviewer_signature (variable bytes), action (enum), override_decision (string, empty when action != OVERRIDE).",
+      "fields": {
+        "inference_event_hash_hex": "deadbeef0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c",
+        "reviewer_id": "reviewer-pseudonym-abc",
+        "action": "APPROVE",
+        "override_decision": "",
+        "rationale": "Confirmed model decision; chest X-ray shows clear pneumothorax",
+        "reviewed_hlc": 1234567890456,
+        "reviewer_key_fingerprint_hex": "0a0b0c0d0e0f10111213141516171819202122232425262728292a2b2c2d2e2f"
+      }
+    }
+  ]
+}
