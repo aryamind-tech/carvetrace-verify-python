@@ -373,9 +373,9 @@ def _t18(d: bytes) -> bytes:
 
 def _t19(d: bytes) -> bytes:
     """Header content-type wrong — replace 'application/carvetrace.witness.v1' with
-    'application/onde.witness.v9' (length-preserving). Step 3 fails."""
+    'application/carvetrace.witness.v9' (length-preserving). Step 3 fails."""
     target = b"application/carvetrace.witness.v1"
-    replacement = b"application/onde.witness.v9"
+    replacement = b"application/carvetrace.witness.v9"
     if target not in d:
         return d
     return _replace_substring(d, target, replacement)
@@ -564,7 +564,7 @@ PROCEDURES: list[Procedure] = [
     Procedure(
         "T19",
         "header-ct-wrong",
-        "Replace header.ct 'application/carvetrace.witness.v1' with 'application/onde.witness.v9' (length-preserving). Step 3 fails.",
+        "Replace header.ct 'application/carvetrace.witness.v1' with 'application/carvetrace.witness.v9' (length-preserving). Step 3 fails.",
         "03_HEADER_FIELD_SET",
         "header.ct",
         _t19,

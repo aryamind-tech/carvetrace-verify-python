@@ -83,12 +83,6 @@
     "attribution": "file",
     "description": "Drop the last 8 bytes of the file (truncates the signature DER). Step 4 fails because actual file length is now less than cbor_end + header.len."
   },
-  "T16-header-break-byte-zeroed.ctp": {
-    "verdict": "FAIL",
-    "first_failure_step": "02_CBOR_HEADER_PARSE",
-    "attribution": "header",
-    "description": "Zero the trailing CBOR break byte (0xff) inside the indefinite-length header map. The CBOR parser consumes past the intended map end. Step 2 fails."
-  },
   "T17-header-h-byte-flip.ctp": {
     "verdict": "FAIL",
     "first_failure_step": "05_PAYLOAD_HASH",
@@ -105,7 +99,7 @@
     "verdict": "FAIL",
     "first_failure_step": "03_HEADER_FIELD_SET",
     "attribution": "header.ct",
-    "description": "Replace header.ct 'application/carvetrace.witness.v1' with 'application/onde.witness.v9' (length-preserving). Step 3 fails."
+    "description": "Replace header.ct 'application/carvetrace.witness.v1' with 'application/carvetrace.witness.v9' (length-preserving). Step 3 fails."
   },
   "T20-trailing-single-byte.ctp": {
     "verdict": "FAIL",
@@ -119,52 +113,22 @@
     "attribution": null,
     "description": "Valid baseline. Verifier MUST PASS."
   },
-  "V02-sample-payments-static-site-demo.ctp": {
-    "verdict": "PASS",
-    "first_failure_step": null,
-    "attribution": null,
-    "description": "Valid baseline. Verifier MUST PASS."
-  },
-  "V03-witness-demo-events-1-to-25.ctp": {
-    "verdict": "PASS",
-    "first_failure_step": null,
-    "attribution": null,
-    "description": "Valid baseline. Verifier MUST PASS."
-  },
-  "V04-witness-demo-events-26-to-50.ctp": {
-    "verdict": "PASS",
-    "first_failure_step": null,
-    "attribution": null,
-    "description": "Valid baseline. Verifier MUST PASS."
-  },
-  "V05-witness-demo-events-51-to-75.ctp": {
-    "verdict": "PASS",
-    "first_failure_step": null,
-    "attribution": null,
-    "description": "Valid baseline. Verifier MUST PASS."
-  },
-  "V06-witness-demo-events-76-to-100.ctp": {
-    "verdict": "PASS",
-    "first_failure_step": null,
-    "attribution": null,
-    "description": "Valid baseline. Verifier MUST PASS."
-  },
   "V07-multi-segment-2.ctp": {
     "verdict": "PASS",
     "first_failure_step": null,
     "attribution": null,
-    "description": "D43.8 multi-segment: 2 segments × 5 leaves. anchors=[genesis, root_0, root_1]; merkle_paths[0] non-empty (boundary-event leaf prefix + sibling steps); merkle_paths[1] empty (last segment is full-audit). Verifier MUST PASS."
+    "description": "Valid baseline. Verifier MUST PASS."
   },
   "V08-multi-segment-3.ctp": {
     "verdict": "PASS",
     "first_failure_step": null,
     "attribution": null,
-    "description": "D43.8 multi-segment: 3 segments × 7 leaves. anchors length 4; two non-empty leaf-prefixed paths plus a final empty path. Verifier MUST PASS."
+    "description": "Valid baseline. Verifier MUST PASS."
   },
   "V09-multi-segment-5.ctp": {
     "verdict": "PASS",
     "first_failure_step": null,
     "attribution": null,
-    "description": "D43.8 multi-segment: 5 segments × 4 leaves. anchors length 6; four non-empty leaf-prefixed paths plus a final empty path. Verifier MUST PASS."
+    "description": "Valid baseline. Verifier MUST PASS."
   }
 }

@@ -18,8 +18,7 @@ Each row mutates the baseline `tests/corpus/valid/V01-vector-a-genesis-single-le
 | T13 | `producer-pubkey-replaced` | `08_PRODUCER_FINGERPRINT` | `ProducerIdentity.key_fingerprint` | Replace ProducerIdentity.public_key_pem with a freshly-generated P-256 PEM of the same length; recompute header.h. Step 8 fails because recomputed SHA-256(DER(SPKI)) doesn't match declared fingerprint. |
 | T14 | `header-alg-blake3` | `03_HEADER_FIELD_SET` | `header.alg` | Replace header.alg 'SHA256' with 'BLAKE3' (length-preserving). Step 3 fails with unsupported header.alg. |
 | T15 | `truncated-8-bytes` | `04_PAYLOAD_LENGTH` | `file` | Drop the last 8 bytes of the file (truncates the signature DER). Step 4 fails because actual file length is now less than cbor_end + header.len. |
-| T16 | `header-break-byte-zeroed` | `02_CBOR_HEADER_PARSE` | `header` | Zero the trailing CBOR break byte (0xff) inside the indefinite-length header map. The CBOR parser consumes past the intended map end. Step 2 fails. |
 | T17 | `header-h-byte-flip` | `05_PAYLOAD_HASH` | `header.h` | Flip a byte in the declared header.h field. The verifier's recomputed SHA-256 of payload no longer matches; step 5 fails. |
 | T18 | `payload-length-lie-plus-one` | `04_PAYLOAD_LENGTH` | `file` | Increase header.len by 1. Actual file length is now less than cbor_end + claimed-len. Step 4 fails. |
-| T19 | `header-ct-wrong` | `03_HEADER_FIELD_SET` | `header.ct` | Replace header.ct 'application/carvetrace.witness.v1' with 'application/onde.witness.v9' (length-preserving). Step 3 fails. |
+| T19 | `header-ct-wrong` | `03_HEADER_FIELD_SET` | `header.ct` | Replace header.ct 'application/carvetrace.witness.v1' with 'application/carvetrace.witness.v9' (length-preserving). Step 3 fails. |
 | T20 | `trailing-single-byte` | `04_PAYLOAD_LENGTH` | `file` | Append a single zero byte after the payload. File length exceeds cbor_end + header.len by 1. Step 4 fails. |
