@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""ECDSA P-256 signature verification per `OWP_SPECIFICATION.md` §5.3.
+"""ECDSA P-256 signature verification per `CTP_SPECIFICATION.md` §5.3.
 
 Uses the ``cryptography`` library for the EC primitive — hand-rolling ECDSA
 verification is out of scope for the test artefact (the spec doesn't constrain
@@ -35,7 +35,7 @@ import hashlib
 # clear message.
 def _load_public_key(pem_or_der: bytes):
     from cryptography.hazmat.primitives.serialization import load_pem_public_key, load_der_public_key
-    # Try PEM first; fall back to DER. The OWP §4.4 ProducerIdentity field
+    # Try PEM first; fall back to DER. The CTP §4.4 ProducerIdentity field
     # ``public_key_pem`` is documented as PEM-encoded SPKI, but real-world
     # files have shipped both. Tolerate both at this verifier layer; the
     # fingerprint check (step 8) catches any actual inconsistency.
@@ -96,7 +96,7 @@ def verify_ecdsa_p256_der(
 def fingerprint_spki(public_key_pem_or_der: bytes) -> bytes:
     """SHA-256(DER-encoded SubjectPublicKeyInfo) — the producer key fingerprint.
 
-    OWP §4.4 says ``ProducerIdentity.key_fingerprint`` is the lowercase hex of
+    CTP §4.4 says ``ProducerIdentity.key_fingerprint`` is the lowercase hex of
     SHA-256 over the DER-encoded SPKI. The Java reference is
     ``KeyFingerprint.fingerprint(PublicKey)``. Used at verification step 8 to
     confirm the on-disk fingerprint string matches the embedded public key.

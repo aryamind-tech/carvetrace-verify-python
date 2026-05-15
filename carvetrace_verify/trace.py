@@ -23,15 +23,15 @@ classes. Two correct implementations may also reject identically but at
 different *steps* — that is a finding (the spec is not nailing down which check
 should win for the tampering class).
 
-Step names follow the OWP_SPECIFICATION.md §7 procedure:
+Step names follow the CTP_SPECIFICATION.md §7 procedure:
 
-    01_MAGIC_BYTES          — file starts with "OWP1"
+    01_MAGIC_BYTES          — file starts with "CTP1"
     02_CBOR_HEADER_PARSE    — header CBOR map decodes
     03_HEADER_FIELD_SET     — required keys (v, alg, ct, len, h) present and valid
     04_PAYLOAD_LENGTH       — file length == cbor_end + header.len
     05_PAYLOAD_HASH         — SHA-256 of payload bytes equals header.h
-    06_PROTOBUF_PARSE       — payload decodes as OndeWitnessProof
-    07_VERSION              — OndeWitnessProof.version major == 1
+    06_PROTOBUF_PARSE       — payload decodes as CtpWitnessProof
+    07_VERSION              — CtpWitnessProof.version major == 1
     08_PRODUCER_FINGERPRINT — recomputed SHA-256(SPKI DER) == declared fingerprint
     09_TRUST                — fingerprint ∈ trust set
     10_SCHEMA_HASHES        — every SchemaEntry.hash matches SHA-256(proto_bytes)

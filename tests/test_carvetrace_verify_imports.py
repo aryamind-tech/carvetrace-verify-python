@@ -11,7 +11,7 @@ class CarvetraceVerifyImportTest(unittest.TestCase):
         self.assertTrue(hasattr(preimage, "__name__"))
 
     def test_owp_parser_module(self):
-        from carvetrace_verify.owp import parser
+        from carvetrace_verify.ctp import parser
         self.assertTrue(hasattr(parser, "__name__"))
 
     def test_content_module(self):

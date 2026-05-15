@@ -14,7 +14,7 @@
 
 """Top-level OWP verification orchestrator.
 
-Implements the 17-step procedure from `OWP_SPECIFICATION.md` §7 with
+Implements the 17-step procedure from `CTP_SPECIFICATION.md` §7 with
 step-name-based trace emission per :mod:`carvetrace_verify.trace`.
 
 The orchestrator is deterministic: identical input bytes + trust set produce
@@ -28,16 +28,16 @@ import hashlib
 from typing import Iterable
 
 from ..trace import Trace
-from ..owp import parser as owp_parser
-from ..owp import proof as owp_proof
-from ..owp.cbor_reader import CborError
-from ..owp.proto_reader import ProtoError
+from ..ctp import parser as owp_parser
+from ..ctp import proof as owp_proof
+from ..ctp.cbor_reader import CborError
+from ..ctp.proto_reader import ProtoError
 from . import merkle
 from . import signature as sig
 
 
 def verify(buf: bytes, trust_fingerprints: Iterable[str] | None = None) -> Trace:
-    """Verify an `.owp` file, returning a :class:`Trace`.
+    """Verify an `.ctp` file, returning a :class:`Trace`.
 
     ``trust_fingerprints`` is the set of acceptable producer key fingerprints
     (lowercase hex of SHA-256(SPKI DER)). Pass ``None`` for "wildcard trust" —
@@ -119,7 +119,7 @@ def _step_parse_file(buf: bytes, t: Trace) -> owp_parser.ParsedOwp | None:
     except CborError as e:
         t.step("02_CBOR_HEADER_PARSE", False, "header", str(e))
         return None
-    except owp_parser.OwpParseError as e:
+    except owp_parser.CtpParseError as e:
         msg = str(e)
         # Map error message to the right step. The order matters because some
         # errors fire from inside parse_header (header field set) vs from
@@ -166,7 +166,7 @@ def _attribute_header_error(msg: str) -> str:
     return "header"
 
 
-def _step_parse_payload(payload: bytes, t: Trace) -> owp_proof.OndeWitnessProof | None:
+def _step_parse_payload(payload: bytes, t: Trace) -> owp_proof.CtpWitnessProof | None:
     try:
         proof = owp_proof.parse_owp_payload(payload)
     except ProtoError as e:
@@ -176,20 +176,20 @@ def _step_parse_payload(payload: bytes, t: Trace) -> owp_proof.OndeWitnessProof 
     return proof
 
 
-def _step_version(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
-    # Per OWP §4.1, version is packed (major << 16) | (minor << 8) | patch;
+def _step_version(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
+    # Per CTP §4.1, version is packed (major << 16) | (minor << 8) | patch;
     # major is bits 16..23. v1.0.0 = 0x010000 = 65536. The "high byte" wording
-    # in OWP §7 step 7 refers to the major-version byte.
+    # in CTP §7 step 7 refers to the major-version byte.
     major = (proof.version >> 16) & 0xFF
     return t.step(
         "07_VERSION",
         major == 1,
-        "OndeWitnessProof.version",
+        "CtpWitnessProof.version",
         f"got major={major}, expected 1",
     )
 
 
-def _step_producer_fingerprint(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
+def _step_producer_fingerprint(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
     if proof.producer is None:
         return t.step(
             "08_PRODUCER_FINGERPRINT",
@@ -227,12 +227,12 @@ def _step_producer_fingerprint(proof: owp_proof.OndeWitnessProof, t: Trace) -> b
 
 
 def _step_trust(
-    proof: owp_proof.OndeWitnessProof,
+    proof: owp_proof.CtpWitnessProof,
     trust_fingerprints: Iterable[str] | None,
     t: Trace,
 ) -> bool:
     if trust_fingerprints is None:
-        # Wildcard trust set — skip per OWP §7 step 9 framing.
+        # Wildcard trust set — skip per CTP §7 step 9 framing.
         t.skip("09_TRUST", "ProducerIdentity", "wildcard trust set")
         return True
     fp = (proof.producer.key_fingerprint if proof.producer else "").lower()
@@ -245,9 +245,9 @@ def _step_trust(
     )
 
 
-def _step_schema_hashes(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
+def _step_schema_hashes(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
     if proof.schemas is None:
-        # Per OWP §4.6, an empty schemas list with event_count > 0 is
+        # Per CTP §4.6, an empty schemas list with event_count > 0 is
         # advisory-only. For the cryptographic verdict, treat absent
         # schemas registry as PASS (nothing to verify).
         t.step("10_SCHEMA_HASHES", True, "SchemaRegistry", "no schemas section")
@@ -264,7 +264,7 @@ def _step_schema_hashes(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
     return t.step("10_SCHEMA_HASHES", True, "SchemaRegistry")
 
 
-def _step_chain_algorithm(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
+def _step_chain_algorithm(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
     if proof.chain_proof is None:
         return t.step(
             "11_CHAIN_ALGORITHM",
@@ -282,7 +282,7 @@ def _step_chain_algorithm(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
     )
 
 
-def _step_anchor_path_counts(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
+def _step_anchor_path_counts(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
     cp = proof.chain_proof
     if cp is None:
         return False  # already caught by step 11
@@ -299,13 +299,13 @@ def _step_anchor_path_counts(proof: owp_proof.OndeWitnessProof, t: Trace) -> boo
     )
 
 
-def _step_merkle_reconstruct(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
+def _step_merkle_reconstruct(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
     cp = proof.chain_proof
     if cp is None:
         return False
-    # Per OWP §7 step 13: reconstruct anchors[i] from merkle_paths[i-1].
+    # Per CTP §7 step 13: reconstruct anchors[i] from merkle_paths[i-1].
     #
-    # Two encoding shapes per OWP §5.2 + D43.8 (multi-segment leaf-prefix):
+    # Two encoding shapes per CTP §5.2 + D43.8 (multi-segment leaf-prefix):
     #   - Empty path: SKIP (single-segment full-audit base case per
     #     SPEC_DECISIONS.md D26 / D43.5; trust signature alone). Vector A
     #     canonical shape.
@@ -369,7 +369,7 @@ def _step_merkle_reconstruct(proof: owp_proof.OndeWitnessProof, t: Trace) -> boo
     return True
 
 
-def _step_subject_endpoints(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
+def _step_subject_endpoints(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
     sub = proof.subject
     cp = proof.chain_proof
     if sub is None or cp is None or not cp.anchors:
@@ -396,7 +396,7 @@ def _step_subject_endpoints(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool
     return t.step("14_SUBJECT_ENDPOINTS", True, "ProofSubject")
 
 
-def _step_signature_verify(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
+def _step_signature_verify(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool:
     if proof.producer is None:
         return t.step(
             "16_SIGNATURE_VERIFY",
@@ -408,17 +408,17 @@ def _step_signature_verify(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
         return t.step(
             "16_SIGNATURE_VERIFY",
             False,
-            "OndeWitnessProof.proof_signature",
+            "CtpWitnessProof.proof_signature",
             "proof_signature is empty",
         )
     if not proof.signed_bytes:
         return t.step(
             "15_SIGNATURE_RECONSTRUCT",
             False,
-            "OndeWitnessProof",
+            "CtpWitnessProof",
             "no fields 1–8 captured for signing",
         )
-    t.step("15_SIGNATURE_RECONSTRUCT", True, "OndeWitnessProof")
+    t.step("15_SIGNATURE_RECONSTRUCT", True, "CtpWitnessProof")
     try:
         ok = sig.verify_ecdsa_p256_der(
             proof.producer.public_key_pem,
@@ -429,12 +429,12 @@ def _step_signature_verify(proof: owp_proof.OndeWitnessProof, t: Trace) -> bool:
         return t.step(
             "16_SIGNATURE_VERIFY",
             False,
-            "OndeWitnessProof.proof_signature",
+            "CtpWitnessProof.proof_signature",
             str(e),
         )
     return t.step(
         "16_SIGNATURE_VERIFY",
         ok,
-        "OndeWitnessProof.proof_signature",
+        "CtpWitnessProof.proof_signature",
         "" if ok else "ECDSA verification failed",
     )

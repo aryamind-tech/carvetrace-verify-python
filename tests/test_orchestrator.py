@@ -14,7 +14,7 @@
 
 """End-to-end orchestrator test.
 
-Constructs an `.owp` byte sequence in-memory using the same hand-rolled
+Constructs an `.ctp` byte sequence in-memory using the same hand-rolled
 encoding the verifier reads. Verifies the orchestrator emits a clean PASS
 trace through all 16 verification steps. Tampers each piece in turn and
 verifies the orchestrator stops at the right step with the right
@@ -102,7 +102,7 @@ def _build_valid_owp() -> tuple[bytes, str]:
     )
     fingerprint_hex = hashlib.sha256(pub_der).hexdigest()
 
-    # Single-leaf chain proof — vector A shape from OWP §8.1.
+    # Single-leaf chain proof — vector A shape from CTP §8.1.
     leaf = hashlib.sha256(b"the-only-leaf").digest()
     genesis = b"\x00" * 32
     anchors = [genesis, leaf]
@@ -139,7 +139,7 @@ def _build_valid_owp() -> tuple[bytes, str]:
         # field 4 (previous_key_pem) absent.
     ])
 
-    # Compose fields 1–8 of OndeWitnessProof:
+    # Compose fields 1–8 of CtpWitnessProof:
     # field 1: version uint32 = 0x010000 (v1.0.0 packed)
     # field 3: subject (ProofSubject)
     # field 4: chain_proof (ChainProof)
@@ -159,14 +159,14 @@ def _build_valid_owp() -> tuple[bytes, str]:
     header_pairs = [
         (_cbor_text("v"), _cbor_uint(1)),
         (_cbor_text("alg"), _cbor_text("SHA256")),
-        (_cbor_text("ct"), _cbor_text("application/onde.witness.v1")),
+        (_cbor_text("ct"), _cbor_text("application/carvetrace.witness.v1")),
         (_cbor_text("len"), _cbor_uint(len(payload))),
         (_cbor_text("h"), _cbor_bytes(h)),
     ]
     header_bytes = bytes([0xa0 | len(header_pairs)]) + b"".join(
         k + v for k, v in header_pairs
     )
-    return b"OWP1" + header_bytes + payload, fingerprint_hex
+    return b"CTP1" + header_bytes + payload, fingerprint_hex
 
 
 # ---------- tests ----------

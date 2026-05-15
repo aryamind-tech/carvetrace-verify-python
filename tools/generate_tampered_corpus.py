@@ -16,7 +16,7 @@
 """Generate the tampered corpus for prompt 09.06 Phase 2.
 
 Each tampering procedure documents a mutation applied to a known-good
-baseline `.owp` file plus the EXPECTED VERIFICATION TRACE — specifically
+baseline `.ctp` file plus the EXPECTED VERIFICATION TRACE — specifically
 the first-failing step ID (per the 16-step vocabulary in
 :mod:`carvetrace_verify.trace`) and the attribution.
 
@@ -37,16 +37,16 @@ import sys
 from typing import Callable
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-BASELINE = REPO / "tests" / "corpus" / "valid" / "V01-vector-a-genesis-single-leaf.owp"
+BASELINE = REPO / "tests" / "corpus" / "valid" / "V01-vector-a-genesis-single-leaf.ctp"
 TAMPERED_DIR = REPO / "tests" / "corpus" / "tampered"
 PROCEDURES_DOC = REPO / "tests" / "corpus" / "tampering-procedures.md"
 EXPECTED_JSON = REPO / "tests" / "corpus" / "expected.json"
 
 # Make the package importable for parser introspection.
 sys.path.insert(0, str(REPO))
-from carvetrace_verify.owp import parser as owp_parser
-from carvetrace_verify.owp import proof as owp_proof
-from carvetrace_verify.owp import proto_reader as pr
+from carvetrace_verify.ctp import parser as owp_parser
+from carvetrace_verify.ctp import proof as owp_proof
+from carvetrace_verify.ctp import proto_reader as pr
 
 
 @dataclasses.dataclass(frozen=True)
@@ -95,7 +95,7 @@ def _payload_offset(data: bytes) -> int:
 
 
 def _signature_offset_and_length(data: bytes) -> tuple[int, int]:
-    """Find the byte range of OndeWitnessProof.proof_signature inside the payload.
+    """Find the byte range of CtpWitnessProof.proof_signature inside the payload.
 
     Returns the (start, length) of the signature DER bytes within the file
     (offsets relative to file start). Used by mutations that target the
@@ -238,7 +238,7 @@ def _t12(d: bytes) -> bytes:
     """Subject from_hash mismatch — find the genesis 32 zero bytes inside
     ProofSubject.from_hash and replace with all-0xff. fix up header.h."""
     # The genesis 32-zero-bytes pattern appears multiple times in the file
-    # (ProofSubject.from_hash AND ChainProof.anchors[0]). The OWP §7 step 14
+    # (ProofSubject.from_hash AND ChainProof.anchors[0]). The CTP §7 step 14
     # check fails when ProofSubject.from_hash != ChainProof.anchors[0]. We
     # mutate ONLY the ProofSubject.from_hash by tampering at a specific
     # protobuf field — find the field-4 length-delimited tag (0x22) followed
@@ -372,9 +372,9 @@ def _t18(d: bytes) -> bytes:
 
 
 def _t19(d: bytes) -> bytes:
-    """Header content-type wrong — replace 'application/onde.witness.v1' with
+    """Header content-type wrong — replace 'application/carvetrace.witness.v1' with
     'application/onde.witness.v9' (length-preserving). Step 3 fails."""
-    target = b"application/onde.witness.v1"
+    target = b"application/carvetrace.witness.v1"
     replacement = b"application/onde.witness.v9"
     if target not in d:
         return d
@@ -399,7 +399,7 @@ def _refix_header_h(d: bytes) -> bytes:
     refixing header.h would be wasted work."""
     try:
         cbor_end = _payload_offset(d)
-    except owp_parser.OwpParseError:
+    except owp_parser.CtpParseError:
         return d
     header = d[4:cbor_end]
     payload = d[cbor_end:]
@@ -468,9 +468,9 @@ PROCEDURES: list[Procedure] = [
     Procedure(
         "T07",
         "signature-last-byte-flip",
-        "Flip the last byte of OndeWitnessProof.proof_signature; recompute header.h to bypass step 5. Signature verification fails at step 16.",
+        "Flip the last byte of CtpWitnessProof.proof_signature; recompute header.h to bypass step 5. Signature verification fails at step 16.",
         "16_SIGNATURE_VERIFY",
-        "OndeWitnessProof.proof_signature",
+        "CtpWitnessProof.proof_signature",
         _t07,
     ),
     Procedure(
@@ -478,7 +478,7 @@ PROCEDURES: list[Procedure] = [
         "signature-first-byte-flip",
         "Flip the first byte of proof_signature; recompute header.h. Signature verification fails at step 16.",
         "16_SIGNATURE_VERIFY",
-        "OndeWitnessProof.proof_signature",
+        "CtpWitnessProof.proof_signature",
         _t08,
     ),
     Procedure(
@@ -564,7 +564,7 @@ PROCEDURES: list[Procedure] = [
     Procedure(
         "T19",
         "header-ct-wrong",
-        "Replace header.ct 'application/onde.witness.v1' with 'application/onde.witness.v9' (length-preserving). Step 3 fails.",
+        "Replace header.ct 'application/carvetrace.witness.v1' with 'application/onde.witness.v9' (length-preserving). Step 3 fails.",
         "03_HEADER_FIELD_SET",
         "header.ct",
         _t19,
@@ -594,11 +594,11 @@ def main() -> int:
     proc_md_lines: list[str] = []
     proc_md_lines.append("# Tampering procedures — corpus for prompt 09.06\n")
     proc_md_lines.append(
-        "Each row mutates the baseline `tests/corpus/valid/V01-vector-a-genesis-single-leaf.owp` "
+        "Each row mutates the baseline `tests/corpus/valid/V01-vector-a-genesis-single-leaf.ctp` "
         "in a documented way. The harness asserts the Python verifier's first-failing step matches "
         "`expected_first_failure_step` and the attribution matches `expected_attribution`. "
         "Cross-impl conformance: the Java verifier MUST emit the same first-failing step ID for the "
-        "same fixture; disagreement is a finding (per OWP §7's deterministic-output guarantee).\n"
+        "same fixture; disagreement is a finding (per CTP §7's deterministic-output guarantee).\n"
     )
     proc_md_lines.append("| ID | Name | Expected first failure | Attribution | Description |")
     proc_md_lines.append("|----|------|------------------------|-------------|-------------|")
@@ -608,7 +608,7 @@ def main() -> int:
         if tampered == baseline:
             print(f"  SKIP {proc.id} ({proc.name}) — mutation no-op (e.g. baseline lacks schema entries)")
             continue
-        out_path = TAMPERED_DIR / f"{proc.id}-{proc.name}.owp"
+        out_path = TAMPERED_DIR / f"{proc.id}-{proc.name}.ctp"
         out_path.write_bytes(tampered)
         delta = len(tampered) - len(baseline)
         print(f"  WROTE {out_path.relative_to(REPO)}  (Δ={delta:+d}B)")
@@ -625,7 +625,7 @@ def main() -> int:
 
     # Add valid-fixture rows to expected.json so the same harness exercises both.
     for valid_path in sorted((REPO / "tests" / "corpus" / "valid").iterdir()):
-        if valid_path.suffix == ".owp":
+        if valid_path.suffix == ".ctp":
             expected[valid_path.name] = {
                 "verdict": "PASS",
                 "first_failure_step": None,

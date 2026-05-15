@@ -1,7 +1,7 @@
 [project]
 name = "onde-verify"
 version = "0.1.0"
-description = "Python cross-implementation verifier for Onde Witness Proof (.owp) files"
+description = "Python cross-implementation verifier for CarveTrace witness proof (.ctp) files"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }

@@ -26,7 +26,7 @@ def _hash(*parts: bytes) -> bytes:
 
 
 def test_single_leaf_empty_path() -> None:
-    """Per OWP §8.1 (Vector A): a single-leaf tree has root == leaf, empty path."""
+    """Per CTP §8.1 (Vector A): a single-leaf tree has root == leaf, empty path."""
     leaf = b"\x01" * 32
     assert merkle.reconstruct_root(leaf, b"") == leaf
     assert merkle.verify_anchor(leaf, b"", leaf) is True
@@ -64,7 +64,7 @@ def test_four_leaf_tree() -> None:
 
 
 def test_invalid_pos_byte_rejected() -> None:
-    """Per OWP §5.2: any pos value other than 0x00 or 0x01 MUST be rejected."""
+    """Per CTP §5.2: any pos value other than 0x00 or 0x01 MUST be rejected."""
     leaf = b"\x00" * 32
     bad_path = bytes([0x02]) + b"\xaa" * 32
     with pytest.raises(merkle.MerkleError, match="invalid pos byte"):

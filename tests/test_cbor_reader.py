@@ -21,7 +21,7 @@ and these tests exercise that subset.
 
 import pytest
 
-from carvetrace_verify.owp.cbor_reader import CborError, read_map
+from carvetrace_verify.ctp.cbor_reader import CborError, read_map
 
 
 def test_empty_map() -> None:
@@ -80,7 +80,7 @@ def test_truncated_map_raises() -> None:
 
 
 def test_indefinite_length_accepted() -> None:
-    """OWP §3.2: verifiers MUST accept any RFC 8949 valid encoding, including
+    """CTP §3.2: verifiers MUST accept any RFC 8949 valid encoding, including
     indefinite-length. The Java producer currently emits indefinite-length
     headers (finding F-3); regardless, the verifier accepts both forms."""
     # 0xbf = indefinite-length map; immediate 0xff = break byte → empty map.

@@ -95,7 +95,7 @@ def decode_content_ref(payload: bytes) -> ContentRef:
 
 def hash_content_stream(stream: BinaryIO, *, chunk_size: int = 64 * 1024) -> bytes:
     """Streaming SHA-256 of ``stream``. Matches
-    :py:meth:`io.carvetrace.protocol.content.OndeContent.hash`.
+    :py:meth:`io.carvetrace.protocol.content.CarveContent.hash`.
     """
     sha256 = hashlib.sha256()
     while True:

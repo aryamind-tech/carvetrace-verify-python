@@ -1,10 +1,10 @@
 # onde-verify (Python cross-implementation)
 
-A second, independent implementation of the Onde Witness Proof verifier, in
+A second, independent implementation of the CarveTrace witness proof verifier, in
 Python. Used to validate the spec and the Java reference verifier against an
 independent reading. **NOT a customer SDK.**
 
-Status: **09.06 Phase 3 complete** — full `.owp` parser, chain/Merkle/signature
+Status: **09.06 Phase 3 complete** — full `.ctp` parser, chain/Merkle/signature
 verifier, corpus, and cross-validation harness. 25/25 fixtures verify
 identically against the Java reference (`onde-verify/onde-verify-cli.jar`).
 
@@ -17,7 +17,7 @@ defines what "valid" means.
 
 A second implementation in a different language forces a careful reading of
 the spec. If the Python verifier disagrees with the Java verifier on any
-`.owp` file, exactly one of three things is true:
+`.ctp` file, exactly one of three things is true:
 
 1. The Java verifier has a bug — fix it.
 2. The Python verifier has a bug — fix it (only matters for the test
@@ -27,18 +27,18 @@ the spec. If the Python verifier disagrees with the Java verifier on any
 
 Findings logged during the development of this verifier:
 
-* **F-1 (RESOLVED)** — OWP §5.1 preimage algorithm contradicted v3.0 §3.3 and
-  the Java implementation. Patched to OWP_SPECIFICATION.md v1.0.1 (commit on
+* **F-1 (RESOLVED)** — CTP §5.1 preimage algorithm contradicted v3.0 §3.3 and
+  the Java implementation. Patched to CTP_SPECIFICATION.md v1.0.1 (commit on
   `aryamind-tech/onde-verify`).
-* **F-2** — OWP §4.3 / §7 step 13 leave the leaf source for Merkle path
+* **F-2** — CTP §4.3 / §7 step 13 leave the leaf source for Merkle path
   reconstruction undefined for the single-segment full-audit base case. Both
   verifiers SKIP step 13 when paths are empty. Spec patch tracked as prompt
   09.06.2 (gated on Phase 2/3 completion of multi-segment fixtures).
 * **F-3** — Java producer emits non-canonical (indefinite-length) CBOR
-  headers; OWP §3.2 says producers MUST emit canonical. Verifiers MUST accept
+  headers; CTP §3.2 says producers MUST emit canonical. Verifiers MUST accept
   either form (and the Python verifier does). Producer-side patch deferred.
 * **F-4** — Java verifier has a 3-state `Result` enum (`VERIFIED` /
-  `FAILED` / `ERROR`); OWP §7 specifies a 2-state PASS/FAIL contract.
+  `FAILED` / `ERROR`); CTP §7 specifies a 2-state PASS/FAIL contract.
   Cross-impl harness compresses ERROR ≡ FAILED for verdict comparison. Spec
   or Java patch deferred.
 
@@ -66,20 +66,20 @@ carvetrace_verify/
     preimage.py
   content/                # PM.01 ContentRef primitives
     content_ref.py
-  owp/                    # .owp file format parsing
+  owp/                    # .ctp file format parsing
     cbor_reader.py        # hand-rolled RFC 8949 subset for OWP headers
     proto_reader.py       # hand-rolled Protobuf3 wire format
-    proof.py              # typed accessors for OndeWitnessProof
+    proof.py              # typed accessors for CtpWitnessProof
     parser.py             # framing layer: magic + CBOR header + payload hash
   verify/                 # verification primitives
-    merkle.py             # OWP §5.2 sibling-path reconstruction
+    merkle.py             # CTP §5.2 sibling-path reconstruction
     signature.py          # ECDSA P-256 DER (uses cryptography)
-    orchestrator.py       # OWP §7 17-step verification, step-name traced
+    orchestrator.py       # CTP §7 17-step verification, step-name traced
   trace.py                # 16-step trace vocabulary
 
 tests/
   corpus/                 # cross-validation corpus
-    valid/                # 6 known-good .owp fixtures from Java SDK
+    valid/                # 6 known-good .ctp fixtures from Java SDK
     tampered/             # 19 hand-mutated tampered fixtures
     expected.json         # machine-readable expected verdicts + step IDs
     tampering-procedures.md   # human-readable mutation manifest
@@ -96,7 +96,7 @@ tools/
 The verifier is **stdlib + cryptography only** — no `cbor2`, no `protobuf`,
 no Onde-specific dependencies, no Java reference imports. The CBOR header
 reader and Protobuf3 wire-format reader are hand-rolled (~250 lines combined)
-specifically so the implementation forces a careful reading of OWP §3 / §4.
+specifically so the implementation forces a careful reading of CTP §3 / §4.
 This is the prompt-09.06 design intent: "spec implementability check."
 
 ## How to run the harness locally
@@ -145,9 +145,9 @@ The CI workflow at `.github/workflows/cross-impl-harness.yml` runs steps
 
 ### Valid fixtures
 
-1. Generate a `.owp` file using the Java SDK (e.g. via `OwpFixture`,
+1. Generate a `.ctp` file using the Java SDK (e.g. via `CtpFixture`,
    `onde witness` CLI, or running an Onde Witness instance).
-2. Drop it into `tests/corpus/valid/V<NN>-<descriptive-name>.owp`. Use the
+2. Drop it into `tests/corpus/valid/V<NN>-<descriptive-name>.ctp`. Use the
    next sequential number.
 3. Re-run the tampering generator:
 

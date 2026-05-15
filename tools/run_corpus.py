@@ -25,7 +25,7 @@ For each fixture:
 
 Exit code is 0 only when every fixture matches expectations exactly.
 Mismatches are printed with the actual vs expected step ID — that's the
-load-bearing finding for cross-impl conformance per OWP §7's deterministic-
+load-bearing finding for cross-impl conformance per CTP §7's deterministic-
 output guarantee.
 """
 
@@ -52,7 +52,7 @@ def main() -> int:
     files = []
     for sub in ("valid", "tampered"):
         files.extend(sorted((CORPUS / sub).iterdir()))
-    files = [f for f in files if f.suffix == ".owp"]
+    files = [f for f in files if f.suffix == ".ctp"]
 
     matches = 0
     mismatches = 0

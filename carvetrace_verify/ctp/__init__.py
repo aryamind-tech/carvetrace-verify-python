@@ -14,7 +14,7 @@
 
 """OWP file-format parsing — magic + CBOR header + protobuf envelope.
 
-Per `onde-verify/OWP_SPECIFICATION.md` §3 (file layout) and §4 (Protobuf
+Per `onde-verify/CTP_SPECIFICATION.md` §3 (file layout) and §4 (Protobuf
 schema). The implementation is hand-rolled stdlib-only so a reader can follow
 it back to the spec section by section without a third-party CBOR or Protobuf
 library obscuring the wire format.

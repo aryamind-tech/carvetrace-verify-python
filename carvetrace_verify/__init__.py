@@ -15,7 +15,7 @@
 """Onde verifier — Python cross-implementation.
 
 This package mirrors the Java reference verifier in ``onde-verify`` so that
-``.owp`` files produced by Onde Store / Onde Witness can be verified by a
+``.ctp`` files produced by Onde Store / Onde Witness can be verified by a
 second, independent implementation. Cross-validation is the gate that
 catches Java-specific encoding mistakes before they ship to customers.
 

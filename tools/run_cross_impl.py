@@ -17,7 +17,7 @@
 
 Iterates every fixture in `tests/corpus/{valid,tampered}/`, runs both
 verifiers, compares verdicts + axis + attribution. Any disagreement is a
-finding per OWP §7's deterministic-output guarantee:
+finding per CTP §7's deterministic-output guarantee:
 
     "For a given (file bytes, trust set) input, verification produces the
     same PASS / FAIL(reason, attribution) output every time, on every
@@ -35,7 +35,7 @@ The Python step IDs map onto Java axes via :data:`PY_STEP_TO_JAVA_AXIS`
 below. The harness compares at the AXIS level (lossy on the Python side
 but matches what the Java verifier reports). Attribution strings are
 compared semantically — both implementations name the field the failure
-points at (e.g. ``OndeWitnessProof.proof_signature``), even if the human
+points at (e.g. ``CtpWitnessProof.proof_signature``), even if the human
 prose around the field name differs.
 
 Outputs:
@@ -96,7 +96,7 @@ PY_STEP_TO_JAVA_AXIS: dict[str, str | None] = {
 }
 
 
-# Verdict equivalence. The OWP §7 contract is a 2-state PASS/FAIL output;
+# Verdict equivalence. The CTP §7 contract is a 2-state PASS/FAIL output;
 # both Java and Python verifiers now report 2-state public results
 # (Java's collapse landed in F-4(a)). The "ERROR" entry is retained
 # defensively in case an older verifier binary surfaces — it maps to
@@ -180,7 +180,7 @@ def run_java(jar: pathlib.Path, fixture: pathlib.Path) -> dict:
 def compare(py: dict, jv: dict) -> dict:
     """Return a triplet of agreement flags: verdict / axis / attribution.
 
-    Verdict comparison normalises to the OWP §7 2-state contract: any
+    Verdict comparison normalises to the CTP §7 2-state contract: any
     non-PASS Java verdict (FAILED, ERROR) maps to "FAIL" for comparison.
     """
     py_norm = normalize_verdict(py["verdict"])
@@ -215,7 +215,7 @@ def main() -> int:
     fixtures: list[pathlib.Path] = []
     for sub in ("valid", "tampered"):
         fixtures.extend(sorted((CORPUS / sub).iterdir()))
-    fixtures = [f for f in fixtures if f.suffix == ".owp"]
+    fixtures = [f for f in fixtures if f.suffix == ".ctp"]
 
     print(f"Cross-impl harness: {len(fixtures)} fixtures, jar={jar_path}")
     print()

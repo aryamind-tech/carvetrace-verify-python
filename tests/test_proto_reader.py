@@ -16,7 +16,7 @@
 
 import pytest
 
-from carvetrace_verify.owp import proto_reader as pr
+from carvetrace_verify.ctp import proto_reader as pr
 
 
 def test_varint_single_byte() -> None:

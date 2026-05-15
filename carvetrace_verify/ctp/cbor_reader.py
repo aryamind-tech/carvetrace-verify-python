@@ -14,14 +14,14 @@
 
 """Minimal CBOR map reader — spec-precise subset for OWP headers.
 
-Implements the subset of RFC 8949 needed to parse the `.owp` CBOR header:
+Implements the subset of RFC 8949 needed to parse the `.ctp` CBOR header:
 
   * Major type 0 (unsigned int, 0..2^64-1)
   * Major type 2 (byte string)
   * Major type 3 (text string, UTF-8)
   * Major type 5 (map) — both definite-length AND indefinite-length
 
-Per ``OWP_SPECIFICATION.md`` §3.2:
+Per ``CTP_SPECIFICATION.md`` §3.2:
 
   * Producers MUST emit canonical CBOR (definite-length, keys in shortest
     form). The Java reference producer currently emits indefinite-length
@@ -101,7 +101,7 @@ def read_map(buf: bytes, off: int = 0) -> tuple[dict[str, Any], int]:
     """Read a CBOR map (definite OR indefinite length) at ``buf[off]``.
 
     Returns ``(dict, next_off)``. Map keys are required to be text strings
-    (per OWP §3.2). Values may be unsigned ints, byte strings, or text
+    (per CTP §3.2). Values may be unsigned ints, byte strings, or text
     strings; nested maps and arrays are NOT supported in this reader because
     the OWP header schema does not use them.
 

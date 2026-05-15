@@ -15,7 +15,7 @@
 """Minimal Protobuf3 wire-format reader — spec-precise subset for OWP payloads.
 
 Implements the subset of Protobuf3 wire format needed to parse
-``OndeWitnessProof`` (`OWP_SPECIFICATION.md` §4):
+``CtpWitnessProof`` (`CTP_SPECIFICATION.md` §4):
 
   * Wire type 0 (varint) — used for ``int32``, ``int64``, ``uint32``,
     ``uint64``, ``bool``, ``enum``.
@@ -23,10 +23,10 @@ Implements the subset of Protobuf3 wire format needed to parse
     embedded messages.
 
 Wire types 1 (fixed64), 3+4 (group; deprecated), and 5 (fixed32) are NOT
-supported — the OndeWitnessProof schema doesn't use them.
+supported — the CtpWitnessProof schema doesn't use them.
 
 This reader returns raw field bytes; typed accessors (e.g. parse a
-``ProofSubject`` from its bytes) live in :mod:`carvetrace_verify.owp.proof`.
+``ProofSubject`` from its bytes) live in :mod:`carvetrace_verify.ctp.proof`.
 
 Hand-rolled rather than using ``google.protobuf`` so that the implementation
 force-reads the wire format spec, matching the cross-impl verifier philosophy.

@@ -12,10 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Typed accessors for ``OndeWitnessProof`` and its nested messages.
+"""Typed accessors for ``CtpWitnessProof`` and its nested messages.
 
-Field numbers and types from `OWP_SPECIFICATION.md` §4. Only the fields needed
-by the verifier (per OWP §7's 17-step verification procedure) are exposed.
+Field numbers and types from `CTP_SPECIFICATION.md` §4. Only the fields needed
+by the verifier (per CTP §7's 17-step verification procedure) are exposed.
 Fields not exercised by any verification step are skipped intentionally; a
 future patch that adds a new verification step adds the accessor at the same
 time.
@@ -30,7 +30,7 @@ from . import proto_reader as pr
 
 @dataclasses.dataclass(frozen=True)
 class ProofSubject:
-    """OWP §4.2 — what range of which log this proof attests."""
+    """CTP §4.2 — what range of which log this proof attests."""
     log: str
     producer_id: str
     event_count: int
@@ -42,7 +42,7 @@ class ProofSubject:
 
 @dataclasses.dataclass(frozen=True)
 class ChainProof:
-    """OWP §4.3 — Merkle anchors and sibling paths."""
+    """CTP §4.3 — Merkle anchors and sibling paths."""
     anchors: list[bytes]
     merkle_paths: list[bytes]
     algorithm: str
@@ -51,7 +51,7 @@ class ChainProof:
 
 @dataclasses.dataclass(frozen=True)
 class ProducerIdentity:
-    """OWP §4.4 — public-key material identifying the producer."""
+    """CTP §4.4 — public-key material identifying the producer."""
     public_key_pem: bytes
     key_fingerprint: str
     valid_from_hlc: int
@@ -60,7 +60,7 @@ class ProducerIdentity:
 
 @dataclasses.dataclass(frozen=True)
 class SchemaEntry:
-    """OWP §4.6 — one entry of the schema registry."""
+    """CTP §4.6 — one entry of the schema registry."""
     hash: bytes
     event_type: str
     version: int
@@ -70,14 +70,14 @@ class SchemaEntry:
 
 @dataclasses.dataclass(frozen=True)
 class SchemaRegistry:
-    """OWP §4.6 — schemas needed to interpret events covered by this proof."""
+    """CTP §4.6 — schemas needed to interpret events covered by this proof."""
     schemas: list[SchemaEntry]
     log_head_hash: bytes
 
 
 @dataclasses.dataclass(frozen=True)
-class OndeWitnessProof:
-    """OWP §4.1 — top-level envelope.
+class CtpWitnessProof:
+    """CTP §4.1 — top-level envelope.
 
     The verifier needs only a subset of fields. Those left as ``None`` were
     not present in the on-disk message (Protobuf default for unset
@@ -91,7 +91,7 @@ class OndeWitnessProof:
     schemas: SchemaRegistry | None
     proof_signature: bytes
     # Byte slice of the on-disk payload covering fields 1–8 (everything
-    # except the proof_signature field). Per OWP §6.4 RECOMMENDED, this is
+    # except the proof_signature field). Per CTP §6.4 RECOMMENDED, this is
     # the input to signature verification — using the actual on-disk bytes
     # avoids the "drop unknown fields on re-serialize" trap.
     signed_bytes: bytes
@@ -141,7 +141,7 @@ def _parse_chain_proof(raw: bytes) -> ChainProof:
         elif fnum == 4 and wt == pr.WIRE_VARINT:
             v, _ = pr.read_varint(val, 0)
             full_audit = bool(v)
-        # Field 5 (causal_links) is advisory per OWP §4.3 — verifier ignores.
+        # Field 5 (causal_links) is advisory per CTP §4.3 — verifier ignores.
     return ChainProof(anchors, paths, algorithm, full_audit)
 
 
@@ -196,13 +196,13 @@ def _parse_schema_registry(raw: bytes) -> SchemaRegistry:
     return SchemaRegistry(entries, log_head)
 
 
-def parse_owp_payload(payload: bytes) -> OndeWitnessProof:
-    """Parse the protobuf payload section of an `.owp` file.
+def parse_owp_payload(payload: bytes) -> CtpWitnessProof:
+    """Parse the protobuf payload section of an `.ctp` file.
 
-    Implements the minimum decoding the verifier needs per OWP §7 steps 6+.
+    Implements the minimum decoding the verifier needs per CTP §7 steps 6+.
     Field 9 (``proof_signature``) is captured separately, and ``signed_bytes``
     holds the on-disk byte slice covering fields 1–8 — the canonical input to
-    §5.3 signature verification (RECOMMENDED approach per OWP §6.4).
+    §5.3 signature verification (RECOMMENDED approach per CTP §6.4).
     """
     version = 0
     subject: ProofSubject | None = None
@@ -236,7 +236,7 @@ def parse_owp_payload(payload: bytes) -> OndeWitnessProof:
         # from every field rather than just the ones we care about.
 
     # Compose signed_bytes: concatenate the on-disk bytes of every field
-    # whose number is in 1..8, preserving order. Per OWP §6.4 RECOMMENDED,
+    # whose number is in 1..8, preserving order. Per CTP §6.4 RECOMMENDED,
     # this avoids the re-serialize-and-drop-unknowns trap.
     signed_parts = [
         payload[start:end]
@@ -245,7 +245,7 @@ def parse_owp_payload(payload: bytes) -> OndeWitnessProof:
     ]
     signed_bytes = b"".join(signed_parts)
 
-    return OndeWitnessProof(
+    return CtpWitnessProof(
         version=version,
         subject=subject,
         chain_proof=chain,

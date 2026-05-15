@@ -12,11 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Top-level `.owp` framing-layer parser — unit tests.
+"""Top-level `.ctp` framing-layer parser — unit tests.
 
-These exercise OWP §7 steps 1–5 (magic + CBOR + length + payload-hash). The
+These exercise CTP §7 steps 1–5 (magic + CBOR + length + payload-hash). The
 protobuf payload is a synthetic byte sequence; its content doesn't need to
-parse as a valid OndeWitnessProof for these framing-layer tests.
+parse as a valid CtpWitnessProof for these framing-layer tests.
 """
 
 import hashlib
@@ -24,7 +24,7 @@ import struct
 
 import pytest
 
-from carvetrace_verify.owp import parser as owp_parser
+from carvetrace_verify.ctp import parser as owp_parser
 
 
 def _build_owp(payload: bytes, header_overrides: dict | None = None) -> bytes:
@@ -38,7 +38,7 @@ def _build_owp(payload: bytes, header_overrides: dict | None = None) -> bytes:
     fields = {
         "v": 1,
         "alg": "SHA256",
-        "ct": "application/onde.witness.v1",
+        "ct": "application/carvetrace.witness.v1",
         "len": len(payload),
         "h": h,
     }
@@ -46,7 +46,7 @@ def _build_owp(payload: bytes, header_overrides: dict | None = None) -> bytes:
         fields.update(header_overrides)
 
     out = bytearray()
-    out += b"OWP1"
+    out += b"CTP1"
 
     # CBOR map header
     out += bytes([0xa0 | len(fields)])
@@ -82,12 +82,12 @@ def _build_owp(payload: bytes, header_overrides: dict | None = None) -> bytes:
 
 
 def test_parse_magic_only_rejects_short_file() -> None:
-    with pytest.raises(owp_parser.OwpParseError, match="too short"):
+    with pytest.raises(owp_parser.CtpParseError, match="too short"):
         owp_parser.parse_magic(b"OW")
 
 
 def test_parse_magic_rejects_bad_bytes() -> None:
-    with pytest.raises(owp_parser.OwpParseError, match="bad magic"):
+    with pytest.raises(owp_parser.CtpParseError, match="bad magic"):
         owp_parser.parse_magic(b"BAD!stuff")
 
 
@@ -98,7 +98,7 @@ def test_parse_file_round_trip() -> None:
     assert parsed.payload == payload
     assert parsed.header.version == 1
     assert parsed.header.alg == "SHA256"
-    assert parsed.header.content_type == "application/onde.witness.v1"
+    assert parsed.header.content_type == "application/carvetrace.witness.v1"
     assert parsed.header.payload_length == len(payload)
     assert parsed.header.encoding == "identity"  # default when 'enc' absent
 
@@ -108,7 +108,7 @@ def test_parse_file_rejects_bad_payload_hash() -> None:
     buf = bytearray(_build_owp(payload))
     # Flip a payload byte after construction so header.h no longer matches.
     buf[-1] ^= 0xFF
-    with pytest.raises(owp_parser.OwpParseError, match="payload hash mismatch"):
+    with pytest.raises(owp_parser.CtpParseError, match="payload hash mismatch"):
         owp_parser.parse_file(bytes(buf))
 
 
@@ -116,26 +116,26 @@ def test_parse_file_rejects_short_payload() -> None:
     payload = b"x" * 20
     buf = _build_owp(payload)
     truncated = buf[:-1]
-    with pytest.raises(owp_parser.OwpParseError, match="payload length mismatch"):
+    with pytest.raises(owp_parser.CtpParseError, match="payload length mismatch"):
         owp_parser.parse_file(truncated)
 
 
 def test_parse_file_rejects_unsupported_alg() -> None:
     payload = b"x" * 5
     buf = _build_owp(payload, header_overrides={"alg": "BLAKE3"})
-    with pytest.raises(owp_parser.OwpParseError, match="header.alg"):
+    with pytest.raises(owp_parser.CtpParseError, match="header.alg"):
         owp_parser.parse_file(buf)
 
 
 def test_parse_file_rejects_unsupported_content_type() -> None:
     payload = b"x" * 5
     buf = _build_owp(payload, header_overrides={"ct": "application/some-other-thing"})
-    with pytest.raises(owp_parser.OwpParseError, match="header.ct"):
+    with pytest.raises(owp_parser.CtpParseError, match="header.ct"):
         owp_parser.parse_file(buf)
 
 
 def test_parse_file_rejects_unknown_encoding() -> None:
     payload = b"x" * 5
     buf = _build_owp(payload, header_overrides={"enc": "lz4"})
-    with pytest.raises(owp_parser.OwpParseError, match="header.enc"):
+    with pytest.raises(owp_parser.CtpParseError, match="header.enc"):
         owp_parser.parse_file(buf)

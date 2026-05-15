@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Merkle reconstruction per `OWP_SPECIFICATION.md` §5.2.
+"""Merkle reconstruction per `CTP_SPECIFICATION.md` §5.2.
 
 A sibling-path proof is a sequence of 33-byte steps::
 
@@ -25,7 +25,7 @@ Concatenation order is leaf-to-root: first step pairs with the leaf, last step
 pairs with the level-(d-1) hash to form the root.
 
 Special case: a path of zero bytes (single-leaf tree) means root = leaf
-directly. Per OWP §8.1 (Vector A), a single-event proof has empty path bytes.
+directly. Per CTP §8.1 (Vector A), a single-event proof has empty path bytes.
 """
 
 from __future__ import annotations

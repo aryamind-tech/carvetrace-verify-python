@@ -11,16 +11,16 @@ Each finding is dated and references the spec section + code path.
 
 ## F-1 — Chain-hash preimage algorithm contradicts itself across spec docs (2026-05-08) — RESOLVED 2026-05-08
 
-**Resolution:** OWP_SPECIFICATION.md patched to v1.0.1 (prompt 09.06.1). §5.1
+**Resolution:** CTP_SPECIFICATION.md patched to v1.0.1 (prompt 09.06.1). §5.1
 now reproduces v3.0 §3.3 verbatim with cross-reference, and the
 self-contradictory "length-implicit, no framing" prose is removed. The Phase
 0 conformance gate re-ran post-patch: both golden vectors PASS preimage_hex
-AND expected_hash byte-exact. No code change, no `.owp` wire format change.
-See OWP_SPECIFICATION.md Appendix C changelog v1.0.1.
+AND expected_hash byte-exact. No code change, no `.ctp` wire format change.
+See CTP_SPECIFICATION.md Appendix C changelog v1.0.1.
 
 **Severity:** Critical (would cause cross-impl divergence on any non-trivial event).
 
-**Discovered while:** reading `onde-verify/OWP_SPECIFICATION.md` v1.0.0 §5.1 in
+**Discovered while:** reading `onde-verify/CTP_SPECIFICATION.md` v1.0.0 §5.1 in
 preparation for Phase 1 of 09.06.
 
 **Two contradictory specifications of the canonical event-hash preimage exist:**
@@ -42,7 +42,7 @@ This algorithm matches `io.carvetrace.protocol.chain.HashComputer.preimage(...)`
 (verified via Phase 0 conformance gate of 09.06: both golden vectors PASS preimage_hex
 AND expected_hash byte-exact).
 
-### (b) `onde-verify/OWP_SPECIFICATION.md` v1.0.0 §5.1
+### (b) `onde-verify/CTP_SPECIFICATION.md` v1.0.0 §5.1
 
 ```
 preimage(event) =
@@ -60,19 +60,19 @@ framing."*
 
 ### The contradictions
 
-1. **Field order.** OWP §5.1 puts `payload` BEFORE `intended_after`. v3.0 §3.3 (and
+1. **Field order.** CTP §5.1 puts `payload` BEFORE `intended_after`. v3.0 §3.3 (and
    `HashComputer`) puts `intended_after` BEFORE `payload`. Different field order produces
    different bytes; SHA-256 over different bytes produces different hashes; the chain
    doesn't link.
 
-2. **Length encoding.** OWP §5.1 says preimage is "length-implicit" with no embedded
+2. **Length encoding.** CTP §5.1 says preimage is "length-implicit" with no embedded
    length prefixes. v3.0 §3.3 (and `HashComputer`) embeds 4-byte big-endian length
    prefixes for both `intended_after_total_bytes` and `payload_length`. Different framing
    produces different bytes.
 
 For any event with non-empty `intended_after` OR non-empty `payload`, the two algorithms
 produce different preimages and therefore different chain hashes. Vector A (genesis,
-empty `intended_after`, 11-byte payload) would already diverge under OWP §5.1 because
+empty `intended_after`, 11-byte payload) would already diverge under CTP §5.1 because
 of the missing `payload_length` prefix.
 
 ### Which is correct?
@@ -82,35 +82,35 @@ in `tests/fixtures/canonical-vectors.json` (committed in 09.04). The Java refere
 the live implementation; the v3.0 spec accurately documents it; the golden vectors
 verified the documentation byte-by-byte against the algorithm.
 
-`OWP_SPECIFICATION.md` §5.1 is **stale documentation** that pre-dates the actual
+`CTP_SPECIFICATION.md` §5.1 is **stale documentation** that pre-dates the actual
 implementation. Its "length-implicit, no framing" description is also a self-contradiction
 in current code, since `HashComputer` does embed 4-byte length prefixes.
 
-### Why pure `.owp` verification is unaffected
+### Why pure `.ctp` verification is unaffected
 
-OWP_SPECIFICATION.md §5.1 paragraph 1 acknowledges: *"The `.owp` format itself transports
+CTP_SPECIFICATION.md §5.1 paragraph 1 acknowledges: *"The `.ctp` format itself transports
 already-computed hashes (anchors, leaf hashes inside `merkle_paths`), so verifiers that
-consume only `.owp` files do not need to recompute chain hashes from event payloads."*
+consume only `.ctp` files do not need to recompute chain hashes from event payloads."*
 
-Per OWP §7's 17-step verification procedure, an `.owp`-only verifier never invokes the
+Per CTP §7's 17-step verification procedure, an `.ctp`-only verifier never invokes the
 §5.1 preimage. The Merkle reconstruction (step 13) operates on transported leaf hashes;
 the proof signature (step 16) covers fields 1–8 of the protobuf envelope, not raw event
 preimages.
 
-**Therefore Phase 1 of 09.06 (build the .owp verifier) can proceed under v3.0 §3.3 as
-the canonical preimage**, and OWP §5.1's stale algorithm is a finding that does NOT
+**Therefore Phase 1 of 09.06 (build the .ctp verifier) can proceed under v3.0 §3.3 as
+the canonical preimage**, and CTP §5.1's stale algorithm is a finding that does NOT
 block the verifier work.
 
 ### Resolution path (for spec patch, NOT pre-emptive fix)
 
-Recommended: **update `onde-verify/OWP_SPECIFICATION.md` §5.1** to match the v3.0
-§3.3 algorithm verbatim. The "frozen for v1 launch" claim on OWP_SPECIFICATION.md doesn't
+Recommended: **update `onde-verify/CTP_SPECIFICATION.md` §5.1** to match the v3.0
+§3.3 algorithm verbatim. The "frozen for v1 launch" claim on CTP_SPECIFICATION.md doesn't
 apply to §5.1 because §5.1 was already wrong at v1.0.0 publication; correcting an
 error is a patch (1.0.0 → 1.0.1), not a breaking change. The Java implementation
-doesn't change; the `.owp` wire format doesn't change; only the documentation prose
+doesn't change; the `.ctp` wire format doesn't change; only the documentation prose
 aligns with reality.
 
-Alternative: **mark OWP_SPECIFICATION.md §5.1 as "informational summary; see v3.0 §3.3
+Alternative: **mark CTP_SPECIFICATION.md §5.1 as "informational summary; see v3.0 §3.3
 for the normative byte layout"** and remove the inaccurate "length-implicit, no framing"
 claim. Less invasive but leaves a confusing inline summary.
 
@@ -119,7 +119,7 @@ patch and does not block 09.06 Phase 1. Verifier code in this repository follows
 v3.0 §3.3 (and `HashComputer`) — verified against the golden corpus.
 
 
-## F-2 — OWP §4.3 / §7 step 13: which leaf seeds the path reconstruction? (2026-05-08)
+## F-2 — CTP §4.3 / §7 step 13: which leaf seeds the path reconstruction? (2026-05-08)
 
 **Severity:** Major (forces verifier behaviour to be conventional rather than
 spec-defined for the full-audit base case).
@@ -129,12 +129,12 @@ running the end-to-end fixture (`test_end_to_end_valid_owp_passes`).
 
 ### The ambiguity
 
-OWP_SPECIFICATION.md §4.3 says of `chain_proof.merkle_paths`:
+CTP_SPECIFICATION.md §4.3 says of `chain_proof.merkle_paths`:
 
 > "one path per non-genesis anchor that links it to the previous anchor's
 > chain via **the proof of the leaf attached at that snapshot point**"
 
-OWP §7 step 13 says:
+CTP §7 step 13 says:
 
 > "Parse merkle_paths[i-1] as a sequence of 33-byte steps. Reconstruct root
 > using §5.2 algorithm. Compare with anchors[i]."
@@ -148,7 +148,7 @@ readings:
 3. Skip reconstruction for paths that are too short to anchor anything (zero
    steps).
 
-For the single-segment full-audit case — **OWP §8.1 Vector A explicitly
+For the single-segment full-audit case — **CTP §8.1 Vector A explicitly
 prescribes this shape**: `anchors = [genesis, segment_root]`,
 `merkle_paths = [empty]` — interpretation (1) gives a wrong answer (the
 reconstruction returns `genesis` against expected `segment_root`).
@@ -158,7 +158,7 @@ reconstruction returns `genesis` against expected `segment_root`).
 `onde/docs/SPEC_DECISIONS.md` D26 records this as a known spec gap from week
 5 (Prompt 05.02 / 05.03):
 
-> "OWP_SPECIFICATION.md §4.3 says merkle_paths[i-1] 'links' anchors[i] to
+> "CTP_SPECIFICATION.md §4.3 says merkle_paths[i-1] 'links' anchors[i] to
 > the previous anchor's chain via 'the proof of the leaf attached at that
 > snapshot point', but §7 step 13 is silent about which leaf seeds the path
 > reconstruction. For the single-segment, full-audit Native Mode case
@@ -176,7 +176,7 @@ attribution explaining the spec gap. Cross-impl conformance commitment:
 
 ### Resolution path (for spec patch, NOT pre-emptive fix)
 
-Recommended OWP_SPECIFICATION.md §1.0.1 patch:
+Recommended CTP_SPECIFICATION.md §1.0.1 patch:
 
 1. **§4.3** — clarify what "the leaf attached at that snapshot point" means
    in the multi-segment case. Best candidate based on the Java code is "the
@@ -198,7 +198,7 @@ kind of cross-impl-surfaced ambiguity 09.06 is designed to catch.
 ### Cross-impl harness implication (for Phase 2 design)
 
 When Phase 2 generates the tampering corpus, every tampering procedure that
-relies on Merkle reconstruction must use a multi-segment .owp where the
+relies on Merkle reconstruction must use a multi-segment .ctp where the
 paths are non-empty. The single-segment full-audit base case can still be
 in the valid corpus (it's the canonical Vector A shape), but any tampering
 that flips bytes inside a Merkle path needs ≥2-segment input or the
@@ -210,25 +210,25 @@ tampering doesn't trigger any check.
 **Severity:** Minor (producer-side spec violation; verifiers MUST accept either form).
 
 **Discovered while:** running the Phase 1 Python verifier against the existing
-`vector_a.owp` reference fixture (in `onde-verify-wasm/tests/fixtures/`).
+`vector_a.ctp` reference fixture (in `onde-verify-wasm/tests/fixtures/`).
 
 ### The discrepancy
 
-OWP_SPECIFICATION.md §3.2 states:
+CTP_SPECIFICATION.md §3.2 states:
 
 > Producers MUST emit canonical CBOR (RFC 8949 §4.2.1): keys in shortest
 > form, **definite-length map encoding**, no indefinite-length items inside
 > the header.
 
-The Java reference producer (`io.carvetrace.verify.gen.OwpFileWriter` and the
-`OwpFixture` test helper used to generate `vector_a.owp`) emits **indefinite-
-length** CBOR maps. Byte 4 of `vector_a.owp` is `0xbf` — major type 5, info
+The Java reference producer (`io.carvetrace.verify.gen.CtpFileWriter` and the
+`CtpFixture` test helper used to generate `vector_a.ctp`) emits **indefinite-
+length** CBOR maps. Byte 4 of `vector_a.ctp` is `0xbf` — major type 5, info
 31 (indefinite-length map marker), terminated with the `0xff` break byte —
 not the canonical `0xa5` (definite-length, 5 entries).
 
 ### Why it doesn't break verification
 
-OWP §3.2 also states:
+CTP §3.2 also states:
 
 > Verifiers MUST accept any RFC 8949 valid encoding, but MUST treat a non-
 > canonical header as advisory only — the canonical signing scope (§5.3)
@@ -253,12 +253,12 @@ libraries.
 This finding does NOT block Phase 2 of 09.06 — every existing real fixture
 verifies cleanly under the spec-conformant verifier. Recorded for the Java
 side to address as a producer-side patch (separate from the v3.0 spec or
-OWP_SPECIFICATION.md prose). When fixed, the Java unit-test suite should
-add a regression assertion that emitted `.owp` files start with `0xa<N>`
+CTP_SPECIFICATION.md prose). When fixed, the Java unit-test suite should
+add a regression assertion that emitted `.ctp` files start with `0xa<N>`
 (definite-length map) at byte 4.
 
 
-## F-4 — Java verifier emits 3-state result enum; OWP §7 specifies 2-state PASS/FAIL (2026-05-08)
+## F-4 — Java verifier emits 3-state result enum; CTP §7 specifies 2-state PASS/FAIL (2026-05-08)
 
 **Severity:** Minor (semantic-equivalence finding; harness handles, no behaviour change required).
 
@@ -267,7 +267,7 @@ add a regression assertion that emitted `.owp` files start with `0xa<N>`
 
 ### The discrepancy
 
-OWP_SPECIFICATION.md §7 specifies the verifier output contract:
+CTP_SPECIFICATION.md §7 specifies the verifier output contract:
 
 > "Output is exactly one of `PASS`, `FAIL(reason, attribution)`."
 
@@ -296,11 +296,11 @@ consumers don't see the difference. The JSON output, however, surfaces
 
 ### Why it doesn't break cross-impl conformance
 
-OWP §7's contract is that conforming verifiers agree on PASS/FAIL for
+CTP §7's contract is that conforming verifiers agree on PASS/FAIL for
 identical input. Java's `FAILED` and `ERROR` both mean "did not PASS,"
 which Python represents as `FAIL`. The Phase 3 cross-impl harness
 normalises both Java verdicts to `FAIL` for comparison purposes
-(`tools/run_cross_impl.py:normalize_verdict`); this matches the OWP §7
+(`tools/run_cross_impl.py:normalize_verdict`); this matches the CTP §7
 2-state contract. With the normalisation in place, all 25 fixtures
 produce full agreement on verdict + axis + attribution.
 
@@ -308,7 +308,7 @@ produce full agreement on verdict + axis + attribution.
 
 Two paths, neither blocking 09.06 Phase 3 completion:
 
-1. **Spec patch** — OWP_SPECIFICATION.md §7 could acknowledge that
+1. **Spec patch** — CTP_SPECIFICATION.md §7 could acknowledge that
    conforming verifiers MAY internally distinguish "verification failed"
    from "verification could not complete," but MUST present a single
    non-PASS verdict to external consumers. The exit-code contract
@@ -377,7 +377,7 @@ segment fixtures continue to verify" commitment.
 * **(R2) Standard binary Merkle over segment roots.** `anchors[i]` for i≥1
   is the root of a Merkle tree whose leaves are the prior segment roots.
   Path is the standard within-segment-tree inclusion path. Cleaner;
-  matches OWP §5.2 verbatim; scales O(log N) for N segments.
+  matches CTP §5.2 verbatim; scales O(log N) for N segments.
 
 * **(R3) Anchors stay equal to segment roots; paths are within-segment
   inclusion proofs.** `anchors[i] = segment_root[i-1]` (matches existing
@@ -385,10 +385,10 @@ segment fixtures continue to verify" commitment.
   proving SOME specific event hash sits in segment[i-1]. The "leaf" in OWP
   §4.3's "leaf attached at that snapshot point" is an event hash, not a
   segment root. Compatible with current encoding; preserves D43.5; matches
-  OWP §4.3 wording most directly.
+  CTP §4.3 wording most directly.
 
 The three readings imply different verifier code, different fixture
-encodings, and different OWP §4.3 / §7 step 13 patches. I cannot pick
+encodings, and different CTP §4.3 / §7 step 13 patches. I cannot pick
 between them without spec-author clarification.
 
 ### Three secondary gaps logged in D43
@@ -506,20 +506,20 @@ the prose was wrong).
 **Discovered while:** auditing v3.0 §6.2 in preparation for prompt 09.11. The
 pre-09.11 §6.2 prose described `@OndeProducer` / `@OndeConsumer` as "thin
 adapters" / "useful for IDE tooling", which contradicted both the shipped
-`@OndeAggregationProducer` runtime (D44.6 / 09.08) and the broader runtime
+`@CarveAggregationProducer` runtime (D44.6 / 09.08) and the broader runtime
 that 09.11 was about to ship.
 
 **Resolution:** prompt 09.11 ships D47 (the annotation runtime for
 `@OndeProducer` + extended `@OndeConsumer`) and rewrites §6.2 to document
 the actual runtime. Annotations now correctly described as driving:
 
-* `@OndeProducer` → `OndeRuntime.invokeProducer` → `ProducerInvoker`
+* `@OndeProducer` → `CarveRuntime.invokeProducer` → `ProducerInvoker`
   (D47.1; distinct from `AggregationProducerProcessor` per Phase 0
   reconnaissance).
 * `@OndeConsumer` → extended `ConsumerDispatcher` (D47.2; EXTENDED from
   09.08, not duplicated; wires `ConsumerCheckpointer` and emits
   `consumer.error` on uncaught exceptions).
-* `@OndeAggregationProducer` → `AggregationProducerProcessor` (D44.6 /
+* `@CarveAggregationProducer` → `AggregationProducerProcessor` (D44.6 /
   09.08, unchanged).
 
 Persistence interfaces `ChainHeadStore` + `ConsumerCheckpointer` placed in
@@ -532,7 +532,7 @@ the runtime is a thin wrapper over `HashComputer` — the annotation path
 produces byte-identical chain hashes to the direct-API path for the same
 envelope inputs.
 
-See onde-sdk-java-pro commits `ab279d0` (ProducerInvoker + OndeRuntime),
+See onde-sdk-java-pro commits `ab279d0` (ProducerInvoker + CarveRuntime),
 `44c1dc8` (extended ConsumerDispatcher), `925426d` (byte-identity test);
 onde commit `788f5df` (§6.2 rewrite + D47 in Appendix B + Appendix D entry).
 
@@ -586,13 +586,13 @@ See onde-store commit `0624d7c` (D46.8 wire-up); D46.1–D46.9 in
 
 **Severity:** Low (the deferred starter was a packaging-and-discovery
 ergonomic for Spring Boot consumers; the underlying
-`OndeAnnotationRegistrar` shipped in 09.11 and Spring users could wire
+`CarveAnnotationRegistrar` shipped in 09.11 and Spring users could wire
 it manually via a small `@Configuration` class).
 
 **Origin:** prompt 09.11 D47.4 deviation. The original 09.11 v3 draft
 specified `onde-sdk-java-pro-spring-boot-starter` as a sibling Maven
 module; the 09.11 execution shipped the manual-`@Configuration` recipe
-on `OndeAnnotationRegistrar`'s javadoc instead, deferring the full
+on `CarveAnnotationRegistrar`'s javadoc instead, deferring the full
 starter to a v0.1.1 follow-up to keep the v0.1.0 surface free of
 Spring transitive dependencies.
 
@@ -615,9 +615,9 @@ distribution.
 The starter ships:
 
 * `OndeAutoConfiguration` (Spring Boot 3.x `@AutoConfiguration`) wiring
-  `OndeRuntime`, `OndeAnnotationRegistrar`, and the
+  `CarveRuntime`, `CarveAnnotationRegistrar`, and the
   `OndeBeanPostProcessor` that auto-registers
-  `@OndeProducer` / `@OndeConsumer` / `@OndeAggregationProducer` beans.
+  `@OndeProducer` / `@OndeConsumer` / `@CarveAggregationProducer` beans.
 * `OndeProperties` (record) bound under prefix `onde.*`.
 * `OndeMetricsActuatorEndpoint` (`@ConditionalOnClass`-guarded, only
   loads when Spring Boot Actuator is on the classpath).
@@ -736,7 +736,7 @@ agreement invariant unproven.
   V07/V08/V09 (the multi-segment fixtures introduced by 09.06.5). The
   WASM verifier predated D43.8 and seeded its Merkle walk with
   `chain.anchors[i-1]` instead of the 32-byte leaf prefix per
-  OWP_SPECIFICATION v1.0.2 §5.2. Phase-3 ports the Java logic 1:1.
+  CTP_SPECIFICATION v1.0.2 §5.2. Phase-3 ports the Java logic 1:1.
   Conformance after the fix: 28/28.
 - **CI workflow** in `onde-verify-wasm/.github/workflows/wasm-conformance.yml`
   runs the harness on every push + PR (additive to the existing
@@ -785,7 +785,7 @@ Per-repo commits:
 
 | Finding | Status | Resolution reference |
 |---------|--------|----------------------|
-| F-1 | RESOLVED | 09.06.1 — OWP §5.1 patched to v1.0.1 |
+| F-1 | RESOLVED | 09.06.1 — CTP §5.1 patched to v1.0.1 |
 | F-2 | RESOLVED | 09.06.5 — D43.2 R3 lock + D26 single-segment-skip preserved |
 | F-3 | RESOLVED | onde-verify `a3576b0` — canonical CBOR encoder switch |
 | F-4(a) | RESOLVED | onde-verify `cd359aa` — Java public Result collapsed to 2-state |
@@ -803,15 +803,15 @@ Per-repo commits:
 | 09.11 deviation 5 | RESOLVED | 09.11.1 — `CasStore` triple-aware CAS + `StoreBackedChainHeadStore` persists full ChainHead triple (D47.3 amendment) |
 | 09.02 | RESOLVED | 09.02.1 — WASM third leg of cross-impl harness (D-CC1..D-CC4); 28/28 three-way agreement; Phase-3 D43.8 leaf-prefix port closes pre-existing WASM verifier gap |
 | C-1 | RESOLVED | Per-repo commits across onde-adapters / onde-connect / onde-contracts |
-| F-13 | RESOLVED | Witness-side RESOLVED via 09.05 (D54.1–D54.4). SDK-side closes at 09.07.3 as a no-op under D54.7: reconnaissance confirmed no `OndeClient` / `ManagedChannel` / gRPC stub exists in `onde-sdk-java(-pro)` — integration with `onde-store` is in-process via `ProducerContext`, so there is no gRPC call site to wrap. A forward-compatible `io.carvetrace.sdk.pro.resilience` kit (`DefaultGrpcResilienceConfig`, `RetryableSinkClassifier`, `ResilientEventSink`) ships for customers who later wire a remote `EventSink`; `OndeMetrics` gains the resilience counters per D54.9. No spec version bump (wire format unchanged). See D54.7–D54.9 + the F-13 finding entry below for detail. |
+| F-13 | RESOLVED | Witness-side RESOLVED via 09.05 (D54.1–D54.4). SDK-side closes at 09.07.3 as a no-op under D54.7: reconnaissance confirmed no `OndeClient` / `ManagedChannel` / gRPC stub exists in `onde-sdk-java(-pro)` — integration with `onde-store` is in-process via `ProducerContext`, so there is no gRPC call site to wrap. A forward-compatible `io.carvetrace.sdk.pro.resilience` kit (`DefaultGrpcResilienceConfig`, `RetryableSinkClassifier`, `ResilientEventSink`) ships for customers who later wire a remote `EventSink`; `CarveMetrics` gains the resilience counters per D54.9. No spec version bump (wire format unchanged). See D54.7–D54.9 + the F-13 finding entry below for detail. |
 | M2 | RESOLVED | 09.07.4 — D55 + D55.1–D55.3 lock the three onde-cli distribution channels (container-embedded, standalone signed jar in delivery package, customer-internal Maven) with a per-customer-profile selection matrix and a documented GPG-verification prerequisite. The "deferred / sales-motion" framing is replaced by an architectural answer customers read directly from the spec. Spec patches: §10.2.1 added (`onde@2d75315`), §10.3 cross-reference extended (same commit); D55 logged in `onde@29ee0a3`. README installation section: `onde-cli@1f49088`. Delivery-package `cli/README.md` template staged at `onde-witness@3ca8637` and `onde-store@49aadc3` (07.02 / 08.01 productisation pipelines fold these in at packaging time). Documentation-only — spec baseline stays at v3.0. |
 | spec hygiene m1–m5 | RESOLVED | 09.12 v2 + 09.07 audit text fixes — §13.7/§13.9/§13.10 cleanup landed; §7.3 WASM scope note added (this audit); spec-body cross-references reconciled in 09.12 v2 Phase 8; remaining items closed per 09.07 audit. |
 | F-14 | RESOLVED | 09.07.1 — `LifecycleEventCapture` + `ProducerRegisteredIntegrationTest` + `ConsumerErrorIntegrationTest` landed in `onde-sdk-java-pro-spring-boot-starter`. Two green smoke tests assert the wiring that v0.1.0 actually has (post-processor → registrar → consumer dispatcher; metric counter increment on handler throw). The five lifecycle-emission tests originally committed `@Disabled` (per the F-16 follow-up contract) **re-enabled and pass green at 09.07.1.1** alongside the F-16 wiring closures. |
 | F-15 | RESOLVED | 09.07.2 — D-WASM-1 (D49 multi-party canonical preimage) + D-WASM-2 (D50 ExternalTimeAnchor codec) shipped byte-for-byte in Rust/WASM. All 5 previously-skipped fixtures (3 multi-party + 2 anchor) reach Java + Python + WASM three-way agreement. The `cross_impl_skip = ["wasm"]` declarations removed from `multi-party-vectors.json` and `anchor-vectors.json`; closure recorded under `cross_impl_closed_by`. F-15 RESOLVED at the cross-impl conformance contract level. |
 | F-15-PARTIAL | RESOLVED | 09.07.5 — Reframed under WASM-as-demo per spec §7.3 verifier-roles split (Java authoritative / Python reference / WASM marketing-site demo). Full RFC 3161 cryptographic verification is a non-goal for the demo verifier; `EXTERNAL_TIME_ANCHOR_INVALID` for real-looking tokens correctly directs operators to the Java or Python verifier. Three-way cross-impl agreement on documented F + G fixtures preserved. No further work required unless future customer signal warrants in-browser RFC 3161 cryptographic verification. |
-| F-16 | RESOLVED | 09.07.1.1 — D47.1c (`OndeRuntime.emitLifecycle` + `OndeAnnotationRegistrar` emits `producer.registered` once per producer-id, `onde-sdk-java-pro@4bf10f3`); D47.2c (`ConsumerDispatcher.halted` AtomicBoolean + composed registrar reporter emits `consumer.error` AND halts the dispatcher on first handler exception, `onde-sdk-java-pro@855df70`); D47.4c (`OndeRuntime.shutdown()` + `AutoCloseable` emits `producer.suspended` per registered producer-id wrapped in the LifecycleEvent envelope, `onde-sdk-java-pro@deb16c8`; Spring `OndeRuntimeShutdownLifecycle` `SmartLifecycle`+`DisposableBean` wires Spring shutdown to the runtime, `onde-sdk-java-pro-spring-boot-starter@957586b`); D47.5c (spec §6.2 prose at lines 1056-1059 verified accurate post-fix; Appendix B D47 row extended with closure note, `onde@9e63e71`). Five previously-`@Disabled` integration tests in the starter re-enabled and pass green (`onde-sdk-java-pro-spring-boot-starter@b25668b`). All four closures logged in `SPEC_DECISIONS.md` (`onde@ab18d58`). Audit corrigendum recorded in `onde/docs/audit/0.1.0-readiness.md` (`onde@a509dd0`). No spec version bump (wiring-fixes inside the existing D47 surface). |
+| F-16 | RESOLVED | 09.07.1.1 — D47.1c (`CarveRuntime.emitLifecycle` + `CarveAnnotationRegistrar` emits `producer.registered` once per producer-id, `onde-sdk-java-pro@4bf10f3`); D47.2c (`ConsumerDispatcher.halted` AtomicBoolean + composed registrar reporter emits `consumer.error` AND halts the dispatcher on first handler exception, `onde-sdk-java-pro@855df70`); D47.4c (`CarveRuntime.shutdown()` + `AutoCloseable` emits `producer.suspended` per registered producer-id wrapped in the LifecycleEvent envelope, `onde-sdk-java-pro@deb16c8`; Spring `OndeRuntimeShutdownLifecycle` `SmartLifecycle`+`DisposableBean` wires Spring shutdown to the runtime, `onde-sdk-java-pro-spring-boot-starter@957586b`); D47.5c (spec §6.2 prose at lines 1056-1059 verified accurate post-fix; Appendix B D47 row extended with closure note, `onde@9e63e71`). Five previously-`@Disabled` integration tests in the starter re-enabled and pass green (`onde-sdk-java-pro-spring-boot-starter@b25668b`). All four closures logged in `SPEC_DECISIONS.md` (`onde@ab18d58`). Audit corrigendum recorded in `onde/docs/audit/0.1.0-readiness.md` (`onde@a509dd0`). No spec version bump (wiring-fixes inside the existing D47 surface). |
 | F-17 | RESOLVED | 09.07.1.2 — `DefaultStoreChainHeadProvider`, `HttpStoreTsaClient`, and `DefaultStoreAnchorEmitter` shipped in `onde-store/store-server/anchor` and wired into `OndeNodeServer.start(...)`. `OndeNodeServerConfig.Builder` now defaults `timeAnchoring` to enabled with FreeTSA primary + DigiCert fallback at 24h cadence (D50.8). New `ProducerContext.writeLifecycleEvent(payload, schemaHash)` API exposes the lifecycle-emission path without breaking the by-reference codepath. Integration test `ServerAnchorIntegrationTest` exercises the full HTTP → DER → emitter → chain path through an in-process `MockTsaServer` (BC TSP behind JDK `HttpServer` on 127.0.0.1) and asserts the resulting chain leaf payload byte-equals `ExternalTimeAnchorCodec.encode(...)` for the same inputs. Operator-facing stderr notice fires on bundled defaults and stays silent under customer-configured TSAs (D50.10). New D50.7-D50.12 logged in spec Appendix D. Phase 9 broader-codec re-audit surfaced new finding F-18 (AggregationPartialCodec — same anti-pattern, deferred). |
-| F-18 | RESOLVED | 09.07.1.3 — `PartialAggregationEmitter` SPI + `DefaultPartialAggregationEmitter` production impl + `AggregationProducerProcessor.Builder.partialEmitter(...)` wiring landed in `onde-sdk-java-pro` (`onde-sdk-java-pro@40ece30`). The processor now fires `emitPartial(...)` after every persisted checkpoint on the live path AND once per replay during `recover()` with the deterministic last folded input hash (`PartialState.foldedInputHashes()`, in-memory accessor — on-disk format version stays at 1 per D44.5). The default emitter routes through `OndeRuntime.emitLifecycle(...)` — the same seam D47.1c shipped for F-16. Two ordering rules locked: D44.8 checkpoint-then-emit (emit failures log/meter and continue; checkpoint is durable source of truth); D44.9 restart-replay byte-determinism on the `AggregationPartial` proto payload. `Builder.partialEmitter(...)` defaults to `noop()` so existing call sites and 153 pre-existing SDK tests stay green. Four new tests in `AggregationPartialEmissionTest` (`onde-sdk-java-pro@f1fe677`) — checkpoint cardinality (3 inputs → 3 emissions), completion ordering, replay byte-identity, and synchronous checkpoint-then-emit observability — all green. `PartialAggregationStore` class doc updated for the two-codec architecture (`onde-sdk-java-pro@ee6a1cc`). D44.8 + D44.9 logged in `SPEC_DECISIONS.md` (`onde@028c5dd`) and absorbed into spec Appendix D (`onde@832635d`). Phase 6 broader-codec re-audit confirmed every lifecycle codec in `onde-protocol` now has at least one production caller — no new F-19 finding. |
+| F-18 | RESOLVED | 09.07.1.3 — `PartialAggregationEmitter` SPI + `DefaultPartialAggregationEmitter` production impl + `AggregationProducerProcessor.Builder.partialEmitter(...)` wiring landed in `onde-sdk-java-pro` (`onde-sdk-java-pro@40ece30`). The processor now fires `emitPartial(...)` after every persisted checkpoint on the live path AND once per replay during `recover()` with the deterministic last folded input hash (`PartialState.foldedInputHashes()`, in-memory accessor — on-disk format version stays at 1 per D44.5). The default emitter routes through `CarveRuntime.emitLifecycle(...)` — the same seam D47.1c shipped for F-16. Two ordering rules locked: D44.8 checkpoint-then-emit (emit failures log/meter and continue; checkpoint is durable source of truth); D44.9 restart-replay byte-determinism on the `AggregationPartial` proto payload. `Builder.partialEmitter(...)` defaults to `noop()` so existing call sites and 153 pre-existing SDK tests stay green. Four new tests in `AggregationPartialEmissionTest` (`onde-sdk-java-pro@f1fe677`) — checkpoint cardinality (3 inputs → 3 emissions), completion ordering, replay byte-identity, and synchronous checkpoint-then-emit observability — all green. `PartialAggregationStore` class doc updated for the two-codec architecture (`onde-sdk-java-pro@ee6a1cc`). D44.8 + D44.9 logged in `SPEC_DECISIONS.md` (`onde@028c5dd`) and absorbed into spec Appendix D (`onde@832635d`). Phase 6 broader-codec re-audit confirmed every lifecycle codec in `onde-protocol` now has at least one production caller — no new F-19 finding. |
 
 ## Audit methodology note (post-09.07.1.1)
 
@@ -942,7 +942,7 @@ but launch-blocking):
   `@OndeConsumer` dispatcher (D47.2, with `ConsumerCheckpointer` +
   error reporter for `consumer.error` lifecycle events),
   `ChainHeadStore` + `ConsumerCheckpointer` interfaces in core (D47.3
-  cycle-break mirroring D44.4), `OndeAnnotationRegistrar` Spring
+  cycle-break mirroring D44.4), `CarveAnnotationRegistrar` Spring
   helper (D47.4 deviation — full multi-module starter post-v0.1.0),
   reflection default + opt-in compile-time scanner (D47.5), and the
   `ProducerRegistered` + `ConsumerError` lifecycle events. Resolves
@@ -956,7 +956,7 @@ but launch-blocking):
   Provides `OndeAutoConfiguration` (Spring Boot 3.x
   `@AutoConfiguration`), `OndeProperties` bound under prefix
   `onde.*`, `OndeBeanPostProcessor` for auto-discovery of
-  `@OndeProducer` / `@OndeConsumer` / `@OndeAggregationProducer`
+  `@OndeProducer` / `@OndeConsumer` / `@CarveAggregationProducer`
   beans, and `OndeMetricsActuatorEndpoint` exposed at
   `/actuator/onde` when Spring Boot Actuator is on the classpath.
   Separate-repo placement preserves the dependency hygiene that
@@ -987,9 +987,9 @@ but launch-blocking):
   `tests/corpus/{valid,tampered}/`. The Phase-2 first run produced
   25/28 passes; V07/V08/V09 (the multi-segment fixtures introduced in
   09.06.5) failed at `merkle_inclusion / ChainProof.merkle_paths[0]`
-  because the WASM verifier predated D43.8 (OWP_SPECIFICATION v1.0.2
+  because the WASM verifier predated D43.8 (CTP_SPECIFICATION v1.0.2
   leaf-prefix path encoding). Phase 3 ported the Java leaf-prefix
-  logic 1:1 from `OwpVerifier.java:200..266` into
+  logic 1:1 from `CtpVerifier.java:200..266` into
   `onde-verify-wasm/src/verifier.rs`; conformance is now 28/28. Phase
   4 added `.github/workflows/wasm-conformance.yml` running the harness
   on every push/PR (additive to the existing
@@ -1020,10 +1020,10 @@ but launch-blocking):
   detection module deferred entries; Appendix B D48 row added; Appendix D
   consolidated to a chronological decision-history table covering
   D43–D52 + D-CC + D48 plus strategic positioning lock; OWP cross-ref
-  in §4.1 reflects the current `OWP_SPECIFICATION.md` version),
+  in §4.1 reflects the current `CTP_SPECIFICATION.md` version),
   `onde-verify-python/findings.md` (M1 RESOLVED reaffirmed; M2 surfaced
   for 09.07; M3 RESOLVED reaffirmed; spec hygiene m1–m5 surfaced for
-  09.07; this closure entry). OWP_SPECIFICATION already carries
+  09.07; this closure entry). CTP_SPECIFICATION already carries
   multi-party + anchor verification step from 09.13 / 09.14; no
   backfill required. §6.2 verified coherent as a single-party →
   multi-party → consumer modes → aggregation → persistence narrative;
@@ -1073,7 +1073,7 @@ but launch-blocking):
     circuit-breaker + per-attempt timeout (`Future.get(timeout)` synchronous semantics
     mirroring the witness-side `ResilientProofWriter` pattern).
 
-  `OndeMetrics` (D47.6) gains `recordSinkRetry` / `recordSinkTimeout` /
+  `CarveMetrics` (D47.6) gains `recordSinkRetry` / `recordSinkTimeout` /
   `recordSinkCircuitBreakerTransition` (D54.9). The Spring Boot starter's Micrometer wrapper
   re-exposes these as `onde_sdk_grpc_retries_total{sink_id=…,outcome=…}` /
   `onde_sdk_grpc_circuit_breaker_state{sink_id=…,state=…}` /
@@ -1091,14 +1091,14 @@ but launch-blocking):
 
 - `onde` `8472b1a` docs(spec): D54.7-D54.9 close D54.5 SDK-side resilience as no-op + forward kit (09.07.3)
 - `onde-sdk-java-pro` `ac0caec` feat(resilience): DefaultGrpcResilienceConfig + RetryableSinkClassifier (D54.5/D54.7/D54.8, 09.07.3)
-- `onde-sdk-java-pro` `f0efc77` feat(resilience): ResilientEventSink decorator + OndeMetrics sink counters (D54.5/D54.7/D54.9, 09.07.3)
+- `onde-sdk-java-pro` `f0efc77` feat(resilience): ResilientEventSink decorator + CarveMetrics sink counters (D54.5/D54.7/D54.9, 09.07.3)
 - `onde-sdk-java-pro` `69cb12b` test(resilience): unit tests for kit (classifier, config, decorator) (D54.5/D54.7, 09.07.3)
 - `onde-sdk-java-pro` `47c5acd` docs(execution-notes): document 09.07.3 F-13 SDK-side closure as no-op + forward kit
 - `onde` `375ea75` docs(spec): reflect D54.7-D54.9 SDK-side closure + add D54 Appendix B row (09.07.3)
 
 **Cross-reference:** `onde/docs/SPEC_DECISIONS.md` D54.7 (closure rationale + forward-kit
 description), D54.8 (SDK retryability matrix with conservative unknown default), D54.9
-(`OndeMetrics` resilience surface); `onde-sdk-java-pro/EXECUTION_NOTES.md` (operator-facing
+(`CarveMetrics` resilience surface); `onde-sdk-java-pro/EXECUTION_NOTES.md` (operator-facing
 deviation note); `onde-witness/EXECUTION_NOTES.md` (original 09.05 narrowing rationale).
 
 
@@ -1118,7 +1118,7 @@ spec conformance hunt + Task 5 test coverage gap analysis).
   (`onde-protocol/src/test/java/io/onde/protocol/lifecycle/RuntimeLifecycleCodecTest.java`).
 * `ConsumerDispatcher.withErrorReporter(BiConsumer<OndeEvent, Throwable>)`
   exposes the integration hook for `consumer.error` emission per D47.2.
-* `OndeAnnotationRegistrar` performs the equivalent registration step for
+* `CarveAnnotationRegistrar` performs the equivalent registration step for
   `producer.registered` at registrar time per D47.
 
 **Gap:** No end-to-end test in the open-layer modules
@@ -1171,18 +1171,18 @@ closure (Spring Boot integration test scaffolding).
 
 **Surface:**
 
-* `OndeAnnotationRegistrar.registerConsumer(...)` (line 158-162) wires
+* `CarveAnnotationRegistrar.registerConsumer(...)` (line 158-162) wires
   the `ConsumerDispatcher.withErrorReporter` callback exclusively to
   `runtime.metrics().recordConsumerError(...)`. The class's own
   comment says "Phase 7 will additionally emit a consumer.error
   lifecycle event from this same callback" — that emission was never
   added. No production code path calls
   `RuntimeLifecycleCodec.encodeError(...)`.
-* `OndeAnnotationRegistrar.register(...)` discovers and counts
+* `CarveAnnotationRegistrar.register(...)` discovers and counts
   `@OndeProducer`-annotated methods but never calls
   `RuntimeLifecycleCodec.encodeRegistered(...)` either; no
   `producer.registered` event is emitted at registrar bootstrap.
-* `OndeRuntime` exposes no `shutdown()` method, no `@PreDestroy`, no
+* `CarveRuntime` exposes no `shutdown()` method, no `@PreDestroy`, no
   Spring `SmartLifecycle` participation; consequently
   `LifecycleApiImpl.suspend(...)` (which CAN emit `ProducerSuspended`)
   is never invoked automatically on bean teardown — only manually
@@ -1211,7 +1211,7 @@ without first wiring the emitters.
 
 **Resolution path (post-0.1.0):**
 
-1. Wire `OndeAnnotationRegistrar.register(...)` to call
+1. Wire `CarveAnnotationRegistrar.register(...)` to call
    `RuntimeLifecycleCodec.encodeRegistered(...)` and push the encoded
    bytes through the runtime's `EventSink` once per producer-id at
    bootstrap (idempotent across multiple `register(bean)` calls).
@@ -1220,7 +1220,7 @@ without first wiring the emitters.
    event hash + exception class + message + HLC, and HALT the
    dispatcher (drop subsequent `onEvent` deliveries) per D47.2.
 3. Add a Spring `@PreDestroy` (or `SmartLifecycle.stop()`) on the
-   `OndeAnnotationRegistrar` so each registered producer emits a
+   `CarveAnnotationRegistrar` so each registered producer emits a
    `producer.suspended` lifecycle event on graceful shutdown via
    `LifecycleApiImpl.suspend("SHUTDOWN", null)`.
 4. Re-enable the five `@Disabled` integration tests in the starter
@@ -1441,7 +1441,7 @@ onde-protocol/src/main/java/io/onde/protocol/lifecycle/ExternalTimeAnchorCodec.j
 The closest candidate caller is
 `io.carvetrace.sdk.pro.aggregation.PartialAggregationStore` in
 `onde-sdk-java-pro`, which manages aggregation-partial checkpoint
-state. It currently uses an internal `OndeEventCodec`-based encoding
+state. It currently uses an internal `CarveEventCodec`-based encoding
 for that state ("the encoded form matches what the rest of the
 runtime emits — no parallel codec to maintain") rather than emitting
 an `aggregation.partial` lifecycle event onto a producer chain.
@@ -1480,7 +1480,7 @@ once per replay during `recover()` with the deterministic last folded
 input hash from `PartialState.foldedInputHashes()` (D44.9
 byte-identity). The default emitter encodes via
 `AggregationPartialCodec.encode(...)` and routes through
-`OndeRuntime.emitLifecycle(...)` — the same seam D47.1c shipped for
+`CarveRuntime.emitLifecycle(...)` — the same seam D47.1c shipped for
 F-16. Two ordering rules are normative: D44.8 checkpoint-then-emit
 (emit failures log/meter and continue; the checkpoint is the
 authoritative durable source of truth, the lifecycle event is
@@ -1638,10 +1638,10 @@ correctly to their expected event counts.
 
 **Initial framing (replaced same day):** "Witness-side external time
 anchors absent in v0.1.0." Scenario 02 was scope-reduced to a
-"multi-day HLC range" test with the rationale that Witness `.owp`
+"multi-day HLC range" test with the rationale that Witness `.ctp`
 archives do not carry per-leaf `schema_hash` and the Witness-side
 TSA config was removed in F-19, so anchors couldn't be exercised
-without regressing F-19 or making a breaking `.owp` format change.
+without regressing F-19 or making a breaking `.ctp` format change.
 
 **Correction (LAUNCH.05.02):** the deferral was correct that Witness
 can't anchor in v0.1.0, but wrong that the scenario therefore can't
@@ -1684,11 +1684,11 @@ including Maven startup; scheduler exercise ~13s). LAUNCH.05.02
 scenario 02 acceptance bar met.
 
 **What stays accurate from the original framing:**
-- Witness `.owp` archives are NOT self-anchored in v0.1.0; this is
+- Witness `.ctp` archives are NOT self-anchored in v0.1.0; this is
   D50 architecture (Store-side only) + F-19 (Witness-side TSA
   scaffolding deleted), not a defect.
 - Customers needing forensic-temporal evidence pair Witness with the
-  Store-side pipeline OR wait for the post-MVP Witness `.owp` format
+  Store-side pipeline OR wait for the post-MVP Witness `.ctp` format
   bump (still customer-driven; no behaviour change at v0.1.0).
 
 **Pre-launch impact:** evidence claim "RFC 3161 time anchoring is
@@ -1789,24 +1789,24 @@ scenario covers chain integrity at scale).
 ### Scenario 06 — Long-archive forensic replay
 
 Validates the core "verify your records years later" evidence claim
-through three replay mechanisms on the same `.owp` archive bytes:
+through three replay mechanisms on the same `.ctp` archive bytes:
 
 1. Immediate verification (baseline).
 2. Clock-drift simulation via `ONDE_VERIFY_NOW_OVERRIDE=<+6mo>` env
-   var on `OndeVerifyCli` (fix-on-the-spot, see
+   var on `CarveTraceVerifyCli` (fix-on-the-spot, see
    `onde-verify@<commit>`).
 3. Cold-storage replay (archive copied to a different absolute
    path, then verified).
 
 All three produce identical `Result: VERIFIED` with identical
 chain length. Demonstrates verifier time + location independence for
-v0.1.0 Witness `.owp` archives in pipeline shape.
+v0.1.0 Witness `.ctp` archives in pipeline shape.
 
 Architectural basis for the independence: chain integrity /
 signature / Merkle / schema verification never consult
 `Instant.now()`; `Rfc3161AnchorVerifier` bounds cert validity to
 the TSP token's `genTime`, not verifier-side wall-clock; and per
-F-19 closure Witness `.owp` v0.1.0 don't carry anchor leaves at
+F-19 closure Witness `.ctp` v0.1.0 don't carry anchor leaves at
 all. The single `Instant.now()` consumer is the rendered
 EvidenceSummary's metadata, which is verdict-irrelevant; the env
 var overrides it.
