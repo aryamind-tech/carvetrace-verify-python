@@ -1,0 +1,181 @@
+# Copyright (c) 2026 Aryamind SARL
+# Licensed under the Apache License, Version 2.0
+"""Stand-alone runner for the v0.1.1 report envelope tests, usable without
+pytest. Run with : ``python3 tests/run_report_envelope_tests.py``.
+
+The tests in test_report_envelope.py use pytest fixtures + decorators ;
+this runner re-implements the same scenarios in a unittest-compatible
+shape so environments without pytest can still validate the cross-impl
+property.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import struct
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from carvetrace_verify.report import (  # noqa: E402
+    AttestationVerifyResult,
+    Reason,
+    extract_envelope_from_json,
+    verify_json_report,
+)
+
+
+def _encode_varint(value: int) -> bytes:
+    out = bytearray()
+    while value > 0x7F:
+        out.append((value & 0x7F) | 0x80)
+        value >>= 7
+    out.append(value & 0x7F)
+    return bytes(out)
+
+
+def _encode_tag(field_number: int, wire_type: int) -> bytes:
+    return _encode_varint((field_number << 3) | wire_type)
+
+
+def _encode_string(field_number: int, value: str) -> bytes:
+    b = value.encode("utf-8")
+    return _encode_tag(field_number, 2) + _encode_varint(len(b)) + b
+
+
+def _encode_bytes(field_number: int, value: bytes) -> bytes:
+    return _encode_tag(field_number, 2) + _encode_varint(len(value)) + value
+
+
+def _encode_int64(field_number: int, value: int) -> bytes:
+    return _encode_tag(field_number, 0) + _encode_varint(value)
+
+
+def _build_minimal_canonical_report(generated_at_hlc: int, chain_root: bytes,
+                                    producer_fp: bytes) -> bytes:
+    out = b""
+    out += _encode_string(1, "carvetrace.report.v1")
+    out += _encode_int64(2, generated_at_hlc)
+    out += _encode_bytes(15, chain_root)
+    out += _encode_bytes(16, producer_fp)
+    return out
+
+
+def _build_attestation(canonical_hash: bytes, signature: bytes,
+                       fingerprint: bytes, hlc: int) -> bytes:
+    out = b""
+    out += _encode_bytes(1, canonical_hash)
+    out += _encode_bytes(2, signature)
+    out += _encode_bytes(3, fingerprint)
+    out += _encode_int64(4, hlc)
+    return out
+
+
+def _make_keypair():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    private = ec.generate_private_key(ec.SECP256R1())
+    public = private.public_key()
+    pub_pem = public.public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    spki = public.public_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    fp = hashlib.sha256(spki).digest()
+    return private, pub_pem, fp
+
+
+def _build_signed_json(private, fp: bytes) -> bytes:
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    chain_root = b"\x42" * 32
+    hlc = 1715817600000
+    report_bytes = _build_minimal_canonical_report(hlc, chain_root, fp)
+    canonical_hash = hashlib.sha256(report_bytes).digest()
+    signed_payload = canonical_hash + chain_root + struct.pack(">q", hlc)
+    signature = private.sign(signed_payload, ec.ECDSA(hashes.SHA256()))
+    attestation_bytes = _build_attestation(canonical_hash, signature, fp, hlc)
+
+    envelope = {
+        "schema": "carvetrace.attestation-envelope.v1",
+        "canonical_report": base64.b64encode(report_bytes).decode("ascii").rstrip("="),
+        "attestation": base64.b64encode(attestation_bytes).decode("ascii").rstrip("="),
+    }
+    envelope_json = json.dumps(envelope).encode("utf-8")
+    full = {
+        "canonical_report": {"schema_version": "carvetrace.report.v1"},
+        "attestation": {},
+        "_attestation_envelope_b64": base64.b64encode(envelope_json).decode("ascii").rstrip("="),
+    }
+    return json.dumps(full).encode("utf-8")
+
+
+class ReportEnvelopeTest(unittest.TestCase):
+
+    def setUp(self):
+        self.private, self.pub_pem, self.fp = _make_keypair()
+
+    def test_verify_signed_json_report_succeeds(self):
+        json_bytes = _build_signed_json(self.private, self.fp)
+        result = verify_json_report(json_bytes, self.pub_pem)
+        self.assertIsInstance(result, AttestationVerifyResult)
+        self.assertTrue(result.ok, f"expected VERIFIED, got: {result}")
+        self.assertEqual(result.reason, Reason.VERIFIED)
+
+    def test_tampered_canonical_report_detected(self):
+        json_bytes = _build_signed_json(self.private, self.fp)
+        obj = json.loads(json_bytes.decode("utf-8"))
+        env_b64 = obj["_attestation_envelope_b64"]
+        pad = lambda s: s + "=" * ((4 - len(s) % 4) % 4)
+        env = json.loads(base64.b64decode(pad(env_b64)).decode("utf-8"))
+        rep_bytes = bytearray(base64.b64decode(pad(env["canonical_report"])))
+        rep_bytes[-1] ^= 0xFF
+        env["canonical_report"] = base64.b64encode(bytes(rep_bytes)).decode("ascii").rstrip("=")
+        obj["_attestation_envelope_b64"] = base64.b64encode(
+            json.dumps(env).encode("utf-8")).decode("ascii").rstrip("=")
+        tampered = json.dumps(obj).encode("utf-8")
+        result = verify_json_report(tampered, self.pub_pem)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.reason, Reason.CANONICAL_HASH_MISMATCH)
+
+    def test_wrong_public_key_detected(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        other = ec.generate_private_key(ec.SECP256R1())
+        other_pem = other.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        json_bytes = _build_signed_json(self.private, self.fp)
+        result = verify_json_report(json_bytes, other_pem)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.reason, Reason.FINGERPRINT_MISMATCH)
+
+    def test_extract_envelope_recovers_both_halves(self):
+        json_bytes = _build_signed_json(self.private, self.fp)
+        rep, att = extract_envelope_from_json(json_bytes)
+        self.assertGreater(len(rep), 0)
+        self.assertGreater(len(att), 0)
+
+    def test_unknown_envelope_schema_rejected(self):
+        json_bytes = _build_signed_json(self.private, self.fp)
+        obj = json.loads(json_bytes.decode("utf-8"))
+        pad = lambda s: s + "=" * ((4 - len(s) % 4) % 4)
+        env = json.loads(base64.b64decode(pad(obj["_attestation_envelope_b64"])).decode("utf-8"))
+        env["schema"] = "carvetrace.attestation-envelope.v999"
+        obj["_attestation_envelope_b64"] = base64.b64encode(
+            json.dumps(env).encode("utf-8")).decode("ascii").rstrip("=")
+        bad = json.dumps(obj).encode("utf-8")
+        with self.assertRaises(ValueError):
+            extract_envelope_from_json(bad)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
