@@ -44,7 +44,6 @@ from .envelope_reader import (
     decode_envelope,
 )
 from .verdict import (
-    AiEvidence,
     Failure,
     MultiParty,
     Signer,
@@ -198,12 +197,21 @@ class EnvelopeVerifier:
             eidas_qualified=False,  # eIDAS detection deferred
         )
 
-        # AI evidence — not yet decoded from chain payload. Empty for now.
-        verdict.ai_evidence = AiEvidence(
-            model_registrations_count=0,
-            inference_events_count=0,
-            models=[],
-        )
+        # AI evidence — omitted for .ctp-only verification.
+        #
+        # The .ctp envelope carries chain anchors + Merkle paths but not
+        # event payloads (by design — the chain commits to events via
+        # hashes, not content). AI evidence (model registrations,
+        # inference events) can therefore only be surfaced when the
+        # verifier has access to a separate channel of event payloads
+        # (e.g. a CarveReport wrapper or operator-supplied event store).
+        # For witness-proof-only verification the ai_evidence block is
+        # omitted entirely from the verdict JSON. See
+        # CTP_EVIDENCE_DESIGN.md §3.1 and §3.2.
+        #
+        # Setting to None (not all-zeros) so the renderer omits the
+        # block via the "null never emitted" rule (§3.5).
+        verdict.ai_evidence = None
 
         return verdict
 

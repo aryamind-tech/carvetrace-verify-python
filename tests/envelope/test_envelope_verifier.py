@@ -166,6 +166,29 @@ def test_verify_format2_required_role_missing_sets_required_roles_present_false(
     assert v.multi_party.required_roles_present is False
 
 
+def test_verify_format2_ai_evidence_is_omitted_from_ctp_only_verdict():
+    """The .ctp envelope carries no event payloads; ai_evidence must be
+    omitted entirely from the verdict JSON (not emitted as all-zeros).
+
+    See CTP_EVIDENCE_DESIGN.md §3.1 architectural clarification.
+    """
+    import json as _json
+
+    from carvetrace_verify.envelope.verifier import render_compact
+
+    env_bytes = _build_minimal_envelope_bytes(format_version=2)
+    v = EnvelopeVerifier().verify(env_bytes)
+    assert v.ai_evidence is None, (
+        "ai_evidence must be None for .ctp-only verification "
+        "(no event-payload channel available)"
+    )
+    out = render_compact(v)
+    parsed = _json.loads(out)
+    assert "ai_evidence" not in parsed, (
+        f'expected "ai_evidence" key to be absent from compact JSON, got: {out}'
+    )
+
+
 def test_verify_format2_tsa_present_field_reflects_token_bytes():
     # tsa_token is field 7, length-delimited bytes.
     env_with_tsa = (
