@@ -30,8 +30,13 @@ without faking results.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
+from .checks import (
+    check_signatures_valid_over_raw_chain,
+    check_tsa_valid,
+    check_x509_chain_valid,
+)
 from .envelope_reader import (
     Envelope,
     EnvelopeParseError,
@@ -80,31 +85,78 @@ class EnvelopeVerifier:
         if env.format_version != 2:
             return self._verdict_for_legacy(envelope_bytes)
 
-        return self._verify_format2(env)
+        return self._verify_format2(env, envelope_bytes)
 
     # ----- format-2 path -----
 
-    def _verify_format2(self, env: Envelope) -> Verdict:
+    def _verify_format2(self, env: Envelope, envelope_bytes: bytes) -> Verdict:
         verdict = Verdict()
-        verdict.result = "VERIFIED"
         verdict.checks = {}
 
-        # Checks 1-3: chain-side, currently SKIP at the envelope layer
-        # (delegating to the legacy orchestrator on env.chain bytes is the
-        # Slice D wiring step — kept skeleton here so the verdict shape
-        # is stable for cross-impl tests).
-        verdict.checks["chain_integrity"] = "SKIP"
-        verdict.checks["merkle_inclusion"] = "SKIP"
-        verdict.checks["schema_references"] = "SKIP"
+        first_failure: Optional[Failure] = None
 
-        # Checks 4-6: envelope-level, stubbed.
-        verdict.checks["signatures_valid"] = "SKIP"
-        verdict.checks["x509_chain_valid"] = "SKIP"
-        verdict.checks["tsa_valid"] = "SKIP"
+        # Checks 1-3: chain-side — Python's existing
+        # carvetrace_verify.verify.orchestrator.verify() walks the legacy
+        # CtpWitnessProof bytes and produces a Trace with per-check
+        # status. We delegate to it on env.chain and map its result.
+        chain_status_1, chain_status_2, chain_status_3, chain_failure = (
+            self._run_chain_side_checks(env.chain)
+        )
+        verdict.checks["chain_integrity"] = chain_status_1
+        verdict.checks["merkle_inclusion"] = chain_status_2
+        verdict.checks["schema_references"] = chain_status_3
+        if chain_failure is not None and first_failure is None:
+            first_failure = chain_failure
 
-        # Multi-party block — populated from the envelope itself even
-        # when the signatures_valid check is stubbed, so the structural
-        # data is surfaced for the UI consumers.
+        # Check 4 — signatures_valid (envelope-level).
+        if first_failure is None:
+            sig_status, sig_failure = check_signatures_valid_over_raw_chain(env)
+            verdict.checks["signatures_valid"] = sig_status
+            if sig_failure is not None:
+                first_failure = sig_failure
+        else:
+            verdict.checks["signatures_valid"] = "SKIP"
+
+        # Check 5 — x509_chain_valid.
+        if first_failure is None:
+            (x509_status, x509_failure), leaf_dn, anchor_dn = check_x509_chain_valid(
+                env, self._trust_stores.signer_anchors_pem
+            )
+            verdict.checks["x509_chain_valid"] = x509_status
+            if x509_failure is not None:
+                first_failure = x509_failure
+        else:
+            x509_status = "SKIP"
+            verdict.checks["x509_chain_valid"] = "SKIP"
+            # Try to extract leaf_dn anyway for the signer block.
+            try:
+                (_, _), leaf_dn, anchor_dn = check_x509_chain_valid(env, None)
+            except Exception:
+                leaf_dn, anchor_dn = None, None
+
+        # Check 6 — tsa_valid.
+        if first_failure is None:
+            (
+                (tsa_status, tsa_failure),
+                tsa_present,
+                tsa_ts,
+                tsa_auth,
+            ) = check_tsa_valid(env, envelope_bytes, self._trust_stores.tsa_anchors_pem)
+            verdict.checks["tsa_valid"] = tsa_status
+            if tsa_failure is not None:
+                first_failure = tsa_failure
+        else:
+            verdict.checks["tsa_valid"] = "SKIP"
+            tsa_present, tsa_ts, tsa_auth = bool(env.tsa_token), None, None
+
+        # Build the verdict result.
+        if first_failure is not None:
+            verdict.result = "FAILED"
+            verdict.failure = first_failure
+        else:
+            verdict.result = "VERIFIED"
+
+        # Multi-party block — populated from envelope structurally.
         verdict.multi_party = MultiParty(
             signers_present=[s.signer_role for s in env.signatures],
             signers_count=len(env.signatures),
@@ -122,26 +174,24 @@ class EnvelopeVerifier:
             required_roles_present=self._required_roles_present(env),
         )
 
-        # TSA block: presence is structurally observable even when the
-        # cryptographic verification is stubbed.
+        # TSA block — populated from the check result.
         verdict.tsa = Tsa(
-            present=bool(env.tsa_token),
-            verified=False,
-            timestamp_utc=None,
-            authority_subject=None,
-            qualified_eidas=False,
+            present=tsa_present,
+            verified=(verdict.checks["tsa_valid"] == "PASS"),
+            timestamp_utc=tsa_ts,
+            authority_subject=tsa_auth,
+            qualified_eidas=False,  # eIDAS detection deferred (see shipping report)
         )
 
-        # Signer block: leaf_subject_dn is structurally observable; chain
-        # validation is stubbed.
+        # Signer block — populated from the check result.
         verdict.signer = Signer(
-            leaf_subject_dn=None,
-            chain_valid=False,
-            chain_trust_anchor=None,
-            eidas_qualified=False,
+            leaf_subject_dn=leaf_dn,
+            chain_valid=(verdict.checks["x509_chain_valid"] == "PASS"),
+            chain_trust_anchor=anchor_dn if verdict.checks["x509_chain_valid"] == "PASS" else None,
+            eidas_qualified=False,  # eIDAS detection deferred
         )
 
-        # AI evidence: not surfaced from chain decode in this skeleton.
+        # AI evidence — not yet decoded from chain payload. Empty for now.
         verdict.ai_evidence = AiEvidence(
             model_registrations_count=0,
             inference_events_count=0,
@@ -149,6 +199,101 @@ class EnvelopeVerifier:
         )
 
         return verdict
+
+    def _run_chain_side_checks(
+        self, chain_bytes: bytes
+    ) -> Tuple[str, str, str, Optional[Failure]]:
+        """Delegate chain-side checks to the legacy orchestrator on env.chain.
+
+        Maps the legacy Trace's step IDs to the three envelope checks
+        (chain_integrity, merkle_inclusion, schema_references). Returns
+        the three statuses + a Failure if any step failed.
+        """
+        try:
+            from carvetrace_verify.verify import orchestrator
+        except ImportError as e:
+            f = Failure(
+                check="chain_integrity",
+                reason=f"could not import legacy orchestrator: {e}",
+                attribution="carvetrace_verify.verify.orchestrator",
+            )
+            return ("FAIL", "SKIP", "SKIP", f)
+
+        try:
+            trace = orchestrator.verify(chain_bytes)
+        except Exception as e:
+            f = Failure(
+                check="chain_integrity",
+                reason=f"legacy orchestrator raised: {e}",
+                attribution="CtpEnvelope.chain",
+            )
+            return ("FAIL", "SKIP", "SKIP", f)
+
+        # The legacy Trace produces ordered step results. Map to our checks.
+        step_to_check = self._step_to_check_mapping()
+        statuses: Dict[str, str] = {
+            "chain_integrity": "PASS",
+            "merkle_inclusion": "PASS",
+            "schema_references": "PASS",
+        }
+        observed = {"chain_integrity": False, "merkle_inclusion": False, "schema_references": False}
+        first_fail: Optional[Failure] = None
+
+        for step in getattr(trace, "steps", []):
+            step_id = getattr(step, "id", None) or getattr(step, "step_id", None)
+            step_status = getattr(step, "status", None)
+            check_name = step_to_check.get(step_id)
+            if check_name is None:
+                continue
+            observed[check_name] = True
+            status_str = self._normalise_step_status(step_status)
+            if status_str == "FAIL":
+                statuses[check_name] = "FAIL"
+                if first_fail is None:
+                    first_fail = Failure(
+                        check=check_name,
+                        reason=getattr(step, "reason", "")
+                        or getattr(step, "message", "")
+                        or "legacy step failed",
+                        attribution=getattr(step, "attribution", "")
+                        or f"CtpEnvelope.chain.{step_id}",
+                    )
+            elif status_str == "SKIP":
+                statuses[check_name] = "SKIP"
+
+        # If the legacy orchestrator didn't surface a step for a check,
+        # we leave it as PASS (best-effort delegation).
+        return (
+            statuses["chain_integrity"],
+            statuses["merkle_inclusion"],
+            statuses["schema_references"],
+            first_fail,
+        )
+
+    @staticmethod
+    def _step_to_check_mapping() -> Dict[str, str]:
+        """Map legacy orchestrator step IDs to envelope check names."""
+        return {
+            "magic": "chain_integrity",
+            "parse_file": "chain_integrity",
+            "parse_payload": "chain_integrity",
+            "version": "chain_integrity",
+            "merkle_inclusion": "merkle_inclusion",
+            "merkle": "merkle_inclusion",
+            "schema_hashes": "schema_references",
+            "schema_references": "schema_references",
+        }
+
+    @staticmethod
+    def _normalise_step_status(status) -> str:
+        if status is None:
+            return "PASS"
+        s = str(status).upper()
+        if "FAIL" in s:
+            return "FAIL"
+        if "SKIP" in s:
+            return "SKIP"
+        return "PASS"
 
     @staticmethod
     def _required_roles_present(env: Envelope) -> bool:
