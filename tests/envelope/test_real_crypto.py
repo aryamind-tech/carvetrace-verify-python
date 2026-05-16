@@ -345,6 +345,145 @@ def test_tsa_required_but_absent_fails():
 
 
 # --------------------------------------------------------------------------
+# TSA full chain walk tests (Slice C Item 2)
+# --------------------------------------------------------------------------
+
+
+def _build_tsa_envelope_with_token(
+    chain: bytes,
+    signer_role: str = "producer",
+    trust_model_tsa_required: str = "rfc3161-only",
+    tsa_signing_kwargs: dict | None = None,
+):
+    """Build an Envelope with a real synthetic TSA token attached.
+
+    Returns ``(envelope_bytes, tsa_ca_pem)`` for use in EnvelopeVerifier tests.
+    """
+    import hashlib
+
+    from carvetrace_verify.envelope.envelope_writer import encode_envelope as _ee
+    from tests.envelope._tsa_token_builder import (
+        build_timestamp_token,
+        build_tsa_signing_chain,
+    )
+
+    # Build the producer's signer chain.
+    ca_key, ca_pem, ca_cert = _gen_ca()
+    leaf_key, leaf_der = _gen_leaf(ca_key, ca_cert, "Producer")
+    sig_der = _sign_chain(leaf_key, chain)
+
+    # Build the TSA signing chain.
+    kwargs = tsa_signing_kwargs or {}
+    tsa_ca_key, tsa_ca_cert, tsa_ca_pem, tsa_key, tsa_cert, tsa_cert_der = (
+        build_tsa_signing_chain(**kwargs)
+    )
+
+    # Build the envelope WITHOUT tsa_token first to compute the imprint.
+    partial = Envelope(
+        magic=b"CTP1",
+        format_version=2,
+        chain=chain,
+        signatures=(
+            Signature(
+                signer_id=b"producer-id",
+                signature_value=sig_der,
+                signer_role=signer_role,
+                signed_at_hlc=1,
+            ),
+        ),
+        threshold_policy=None,
+        signer_chain=CertificateChain(certs_der=(leaf_der,)),
+        tsa_token=b"",
+        trust_model=None,  # cleared per design doc §2.2
+    )
+    imprint_preimage = _ee(partial)
+    imprint = hashlib.sha256(imprint_preimage).digest()
+    token = build_timestamp_token(imprint, tsa_key, tsa_cert_der)
+
+    # Final envelope with TSA token + trust model populated.
+    full = Envelope(
+        magic=b"CTP1",
+        format_version=2,
+        chain=chain,
+        signatures=partial.signatures,
+        threshold_policy=None,
+        signer_chain=partial.signer_chain,
+        tsa_token=token,
+        trust_model=TrustModel(
+            tsa_authority_required=trust_model_tsa_required, x509_trust_level=""
+        ),
+    )
+    return _ee(full), ca_pem, tsa_ca_pem
+
+
+def test_tsa_token_validates_with_matching_trust_anchor():
+    """Synthetic TSA token + matching trust anchor PEM → tsa_valid PASSes."""
+    env_bytes, signer_ca_pem, tsa_ca_pem = _build_tsa_envelope_with_token(
+        chain=b"chain-tsa-1"
+    )
+
+    verdict = EnvelopeVerifier(
+        TrustStores(signer_anchors_pem=signer_ca_pem, tsa_anchors_pem=tsa_ca_pem)
+    ).verify(env_bytes)
+
+    assert verdict.checks["tsa_valid"] == "PASS", (
+        f"expected PASS, got {verdict.checks['tsa_valid']}: {verdict.failure}"
+    )
+    assert verdict.tsa is not None
+    assert verdict.tsa.present is True
+    assert verdict.tsa.verified is True
+    assert verdict.tsa.timestamp_utc is not None
+    assert verdict.tsa.authority_subject is not None
+    assert "cn=Test TSA Signing" in verdict.tsa.authority_subject
+
+
+def test_tsa_token_with_untrusted_anchor_fails():
+    """Token signed by TSA CA #1, trust store has unrelated CA #2 → FAIL."""
+    env_bytes, signer_ca_pem, _real_tsa_ca_pem = _build_tsa_envelope_with_token(
+        chain=b"chain-tsa-2"
+    )
+    # Build a DIFFERENT unrelated TSA CA and pass that as the trust store.
+    from tests.envelope._tsa_token_builder import build_tsa_signing_chain
+    _, _, unrelated_tsa_ca_pem, _, _, _ = build_tsa_signing_chain(
+        ca_common_name="Wrong TSA Root", common_name="Wrong TSA Signing"
+    )
+
+    verdict = EnvelopeVerifier(
+        TrustStores(
+            signer_anchors_pem=signer_ca_pem,
+            tsa_anchors_pem=unrelated_tsa_ca_pem,
+        )
+    ).verify(env_bytes)
+
+    assert verdict.checks["tsa_valid"] == "FAIL"
+    assert verdict.failure is not None
+    assert verdict.failure.check == "tsa_valid"
+    assert "no trusted anchor" in verdict.failure.reason.lower() or (
+        "untrusted" in verdict.failure.reason.lower()
+    )
+
+
+def test_tsa_token_with_expired_signing_cert_fails():
+    """TSA signing cert's notAfter is in the past → tsa_valid FAILs."""
+    env_bytes, signer_ca_pem, tsa_ca_pem = _build_tsa_envelope_with_token(
+        chain=b"chain-tsa-3",
+        tsa_signing_kwargs={
+            "cert_not_before_offset": timedelta(days=-365),
+            "cert_lifetime": timedelta(days=-1),  # expired 1 day ago
+        },
+    )
+
+    verdict = EnvelopeVerifier(
+        TrustStores(signer_anchors_pem=signer_ca_pem, tsa_anchors_pem=tsa_ca_pem)
+    ).verify(env_bytes)
+
+    assert verdict.checks["tsa_valid"] == "FAIL"
+    assert verdict.failure is not None
+    assert verdict.failure.check == "tsa_valid"
+    assert "not_valid_after" in verdict.failure.reason or "past" in verdict.failure.reason
+
+
+# --------------------------------------------------------------------------
 # Multi-signer / co-signer registry tests (Slice C Item 1)
 # --------------------------------------------------------------------------
 

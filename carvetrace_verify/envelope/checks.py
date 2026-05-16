@@ -528,7 +528,8 @@ def check_tsa_valid(
 
     # Parse the token + extract timestamp + authority subject.
     try:
-        from asn1crypto.tsp import TimeStampToken, TimeStampResp
+        from asn1crypto.cms import ContentInfo
+        from asn1crypto.tsp import TimeStampResp
     except ImportError as e:
         return (
             ("FAIL", Failure(
@@ -542,10 +543,15 @@ def check_tsa_valid(
         )
 
     try:
-        # The token is either a bare TimeStampToken (CMS SignedData) or
-        # a TimeStampResp wrapper. Try both.
+        # An RFC 3161 TimeStampToken is a CMS ContentInfo wrapping
+        # SignedData; some servers ship a TimeStampResp wrapper instead.
+        # Try both shapes.
         try:
-            token = TimeStampToken.load(env.tsa_token)
+            token = ContentInfo.load(env.tsa_token)
+            # Validate the inner content_type is SignedData; otherwise
+            # try parsing as a TimeStampResp.
+            if token["content_type"].native != "signed_data":
+                raise ValueError("not a SignedData ContentInfo")
         except Exception:
             resp = TimeStampResp.load(env.tsa_token)
             token = resp["time_stamp_token"]
@@ -619,10 +625,110 @@ def check_tsa_valid(
                 authority_subject,
             )
 
-        # Optional: chain check against TSA anchors. Reuse the x509 helper.
-        # For now we just verify the token's CMS signature against the
-        # embedded signing cert pubkey; full chain-to-anchor walk is the
-        # production-grade extension.
+        # Walk the TSA signing cert's chain back to a trust anchor.
+        # 1. Validity-window check on the signing cert.
+        # 2. Find an anchor whose subject == signing_cert.issuer.
+        # 3. Verify the signing cert's signature with the anchor's pubkey.
+        # If no anchor matches: FAIL.
+        try:
+            from cryptography.x509 import (
+                load_der_x509_certificate,
+                load_pem_x509_certificates,
+            )
+        except ImportError as e:
+            return (
+                ("FAIL", Failure(
+                    check="tsa_valid",
+                    reason=f"cryptography unavailable for TSA chain walk: {e}",
+                    attribution="CtpEnvelope.tsa_token",
+                )),
+                True,
+                timestamp_utc,
+                authority_subject,
+            )
+
+        try:
+            signing_cert_crypto = load_der_x509_certificate(signing_cert.dump())
+        except Exception as e:
+            return (
+                ("FAIL", Failure(
+                    check="tsa_valid",
+                    reason=f"could not re-parse TSA signing cert: {e}",
+                    attribution="CtpEnvelope.tsa_token",
+                )),
+                True,
+                timestamp_utc,
+                authority_subject,
+            )
+
+        now = datetime.now(timezone.utc)
+        if signing_cert_crypto.not_valid_before_utc > now:
+            return (
+                ("FAIL", Failure(
+                    check="tsa_valid",
+                    reason="TSA signing cert not_valid_before is in the future",
+                    attribution="CtpEnvelope.tsa_token",
+                )),
+                True,
+                timestamp_utc,
+                authority_subject,
+            )
+        if signing_cert_crypto.not_valid_after_utc < now:
+            return (
+                ("FAIL", Failure(
+                    check="tsa_valid",
+                    reason="TSA signing cert not_valid_after is in the past",
+                    attribution="CtpEnvelope.tsa_token",
+                )),
+                True,
+                timestamp_utc,
+                authority_subject,
+            )
+
+        try:
+            anchors = load_pem_x509_certificates(tsa_trust_anchors_pem)
+        except Exception as e:
+            return (
+                ("FAIL", Failure(
+                    check="tsa_valid",
+                    reason=f"failed to load TSA trust anchors: {e}",
+                    attribution="tsa_trust_anchors_pem",
+                )),
+                True,
+                timestamp_utc,
+                authority_subject,
+            )
+
+        matched_anchor = None
+        # Direct equality short-circuit (mirrors Java's isTsaTrusted rule 1):
+        # a self-signed TSA cert that IS itself in the trust store is trusted.
+        for anchor in anchors:
+            if anchor == signing_cert_crypto:
+                matched_anchor = anchor
+                break
+
+        if matched_anchor is None:
+            for anchor in anchors:
+                if anchor.subject == signing_cert_crypto.issuer:
+                    try:
+                        _verify_cert_signature(signing_cert_crypto, anchor.public_key())
+                        matched_anchor = anchor
+                        break
+                    except Exception:
+                        continue
+
+        if matched_anchor is None:
+            return (
+                ("FAIL", Failure(
+                    check="tsa_valid",
+                    reason="TSA signing cert chains to no trusted anchor",
+                    attribution="CtpEnvelope.tsa_token",
+                )),
+                True,
+                timestamp_utc,
+                authority_subject,
+            )
+
         return (
             ("PASS", None),
             True,
