@@ -82,6 +82,79 @@
         "byte_new": "61",
         "field": "additional_signers[0][0]"
       }
+    },
+    {
+      "id": "F-required-all-3-of-3",
+      "description": "REQUIRED_ALL with two additional co-signers (3 signers total). Extends C to two additional signers ; the canonical preimage carries multi_party_indicator=0x01, additional_signers_count=0x00000002, the two 32-byte fingerprints in order, then intended_after_total_bytes + payload. Added in v0.2.x deferrals-complete work order Phase A.3 to round the multi-party cross-impl corpus out to 6 vectors.",
+      "fields": {
+        "parent_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hlc": 2026051600000,
+        "schema_hash": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "producer_key_fingerprint": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "multi_party_indicator": 1,
+        "additional_signers": [
+          "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f"
+        ],
+        "threshold_required": 0,
+        "intended_after": [],
+        "payload": "462d336f66332d72657175697265642d616c6c"
+      },
+      "preimage_hex": "0000000000000000000000000000000000000000000000000000000000000000000001d7ba15fe800102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f0100000002606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f0000000000000013462d336f66332d72657175697265642d616c6c",
+      "expected_hash": "33ace0b12955198d9bd2988b64f27a9176ac3b7c3193692f9762e195c963fe1f",
+      "verdict": "VALID"
+    },
+    {
+      "id": "G-tampered-missing-additional-signer",
+      "description": "Tampered derivative of F : identical fields except one additional_signer was removed (additional_signers_count drops from 0x00000002 to 0x00000001). A producer that emitted F cannot have its signature accepted against G's preimage : the indicator + count + signer-list bytes are part of the canonical preimage that every co-signer signs, so any list mutation invalidates every collected signature.",
+      "fields": {
+        "parent_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hlc": 2026051600000,
+        "schema_hash": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "producer_key_fingerprint": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "multi_party_indicator": 1,
+        "additional_signers": [
+          "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+        ],
+        "threshold_required": 0,
+        "intended_after": [],
+        "payload": "462d336f66332d72657175697265642d616c6c"
+      },
+      "preimage_hex": "0000000000000000000000000000000000000000000000000000000000000000000001d7ba15fe800102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f0100000001606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f0000000000000013462d336f66332d72657175697265642d616c6c",
+      "expected_hash": "144af5985becb79cafaf02269081660b04779944087097830abcac310e21423c",
+      "verdict": "VALID_HASH_BUT_TAMPER_OF_VECTOR_F",
+      "tamper_relationship": {
+        "of_vector": "F-required-all-3-of-3",
+        "kind": "missing-additional-signer",
+        "field": "additional_signers"
+      }
+    },
+    {
+      "id": "H-tampered-extra-additional-signer",
+      "description": "Tampered derivative of F : identical fields except one extra additional_signer was appended (additional_signers_count climbs from 0x00000002 to 0x00000003). The extra signer would force the canonical preimage to carry a 32-byte fingerprint the original F-set co-signers did not sign over ; their REQUIRED_ALL signatures do NOT validate against H's preimage. This vector demonstrates the cryptographic detection of unauthorised signer-list expansion.",
+      "fields": {
+        "parent_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hlc": 2026051600000,
+        "schema_hash": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "producer_key_fingerprint": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "multi_party_indicator": 1,
+        "additional_signers": [
+          "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+          "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+        ],
+        "threshold_required": 0,
+        "intended_after": [],
+        "payload": "462d336f66332d72657175697265642d616c6c"
+      },
+      "preimage_hex": "0000000000000000000000000000000000000000000000000000000000000000000001d7ba15fe800102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f0100000003606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf0000000000000013462d336f66332d72657175697265642d616c6c",
+      "expected_hash": "d524f59b92d5246872df301d55faaf902cf83999ac2076d08de4c73494621b54",
+      "verdict": "VALID_HASH_BUT_TAMPER_OF_VECTOR_F",
+      "tamper_relationship": {
+        "of_vector": "F-required-all-3-of-3",
+        "kind": "extra-additional-signer",
+        "field": "additional_signers"
+      }
     }
   ],
   "cross_impl_closed_by": "F-15 / D-WASM-1 (prompt 09.07.2). The Rust/WASM verifier ports the D49 multi-party canonical preimage byte-for-byte (`carvetrace-verify-wasm/src/canonical.rs`); the Rust integration test `carvetrace-verify-wasm/tests/multi_party_vectors.rs` reads this fixture and asserts every listed `preimage_hex` and `expected_hash` matches the Rust port. Java + Python + WASM now reach three-way agreement on D49 multi-party vectors C, D, E. The earlier `cross_impl_skip = [\"wasm\"]` declaration removed in 09.07.2."

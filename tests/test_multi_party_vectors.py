@@ -39,13 +39,28 @@ def _load():
     return json.loads(FIXTURE.read_text())
 
 
-def test_three_vectors_present():
+def test_six_vectors_present():
     fx = _load()
-    assert len(fx["vectors"]) == 3, "expected 3 multi-party vectors (C, D, E)"
+    assert len(fx["vectors"]) == 6, "expected 6 multi-party vectors (C, D, E, F, G, H)"
     ids = {v["id"] for v in fx["vectors"]}
     assert "C-required-all-2-of-2" in ids
     assert "D-threshold-3-of-5" in ids
     assert "E-tampered-multisig-cosigner-bytefllip" in ids
+    assert "F-required-all-3-of-3" in ids
+    assert "G-tampered-missing-additional-signer" in ids
+    assert "H-tampered-extra-additional-signer" in ids
+
+
+def test_F_G_H_tampered_hashes_distinct_from_F():
+    """G and H are tampered derivatives of F and MUST produce distinct hashes."""
+    fx = _load()
+    by_id = {v["id"]: v for v in fx["vectors"]}
+    f_hash = by_id["F-required-all-3-of-3"]["expected_hash"]
+    g_hash = by_id["G-tampered-missing-additional-signer"]["expected_hash"]
+    h_hash = by_id["H-tampered-extra-additional-signer"]["expected_hash"]
+    assert g_hash != f_hash
+    assert h_hash != f_hash
+    assert g_hash != h_hash
 
 
 def test_each_vector_preimage_and_hash_match():
