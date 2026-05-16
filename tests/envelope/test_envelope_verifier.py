@@ -1,0 +1,183 @@
+# Copyright (c) 2026 Aryamind SARL
+# Licensed under the Apache License, Version 2.0
+
+"""Verifier orchestrator tests — verdict shape on parse + format-2 path.
+
+The verifier's crypto-side checks (signatures_valid, x509_chain_valid,
+tsa_valid) are currently skeleton SKIPs at this layer; tests here lock in
+the verdict shape and parse-error handling. Real crypto wiring is the
+Slice C Phase C3 deliverable.
+"""
+
+from __future__ import annotations
+
+from carvetrace_verify.envelope.envelope_reader import (
+    CertificateChain,
+    Envelope,
+    Signature,
+    ThresholdPolicy,
+)
+from carvetrace_verify.envelope.verifier import EnvelopeVerifier
+
+
+def _proto_varint(n: int) -> bytes:
+    out = bytearray()
+    while n > 0x7F:
+        out.append((n & 0x7F) | 0x80)
+        n >>= 7
+    out.append(n & 0x7F)
+    return bytes(out)
+
+
+def _proto_tag(field_number: int, wire_type: int) -> bytes:
+    return _proto_varint((field_number << 3) | wire_type)
+
+
+def _length_delim(field_number: int, payload: bytes) -> bytes:
+    return _proto_tag(field_number, 2) + _proto_varint(len(payload)) + payload
+
+
+def _varint_field(field_number: int, value: int) -> bytes:
+    return _proto_tag(field_number, 0) + _proto_varint(value)
+
+
+def _build_minimal_envelope_bytes(*, format_version: int = 2) -> bytes:
+    """Build a minimal CtpEnvelope wire encoding for tests.
+
+    Field 1 = magic (bytes)        "CTP1"
+    Field 2 = format_version (uint32)
+    Field 3 = chain (bytes)        b"\\x00\\x00\\x00\\x00" placeholder
+    """
+    out = bytearray()
+    out += _length_delim(1, b"CTP1")
+    out += _varint_field(2, format_version)
+    out += _length_delim(3, b"\x00\x00\x00\x00")
+    return bytes(out)
+
+
+def test_verify_returns_failed_verdict_on_parse_error():
+    v = EnvelopeVerifier().verify(b"\xff\xff\xff")
+    assert v.result == "FAILED"
+    assert v.checks["chain_integrity"] == "FAIL"
+    assert v.failure is not None
+    assert v.failure.check == "chain_integrity"
+    assert v.failure.attribution == "CtpEnvelope"
+
+
+def test_verify_format2_emits_six_checks():
+    env_bytes = _build_minimal_envelope_bytes(format_version=2)
+    v = EnvelopeVerifier().verify(env_bytes)
+    expected_checks = {
+        "chain_integrity",
+        "merkle_inclusion",
+        "schema_references",
+        "signatures_valid",
+        "x509_chain_valid",
+        "tsa_valid",
+    }
+    assert set(v.checks.keys()) == expected_checks
+
+
+def test_verify_format2_populates_multi_party_block_structurally():
+    # Build an envelope with 2 signatures + a 2-of-2 threshold policy.
+    sig1 = _length_delim(
+        4,
+        _length_delim(1, b"signer_a")
+        + _length_delim(2, b"deadbeef")
+        + _length_delim(3, b"producer")
+        + _varint_field(4, 1000),
+    )
+    sig2 = _length_delim(
+        4,
+        _length_delim(1, b"signer_b")
+        + _length_delim(2, b"f00dface")
+        + _length_delim(3, b"auditor")
+        + _varint_field(4, 1001),
+    )
+    threshold = _length_delim(
+        5,
+        _varint_field(1, 2)  # min_signers = 2
+        + _length_delim(2, b"producer")
+        + _length_delim(2, b"auditor"),
+    )
+    env_bytes = (
+        _length_delim(1, b"CTP1")
+        + _varint_field(2, 2)
+        + _length_delim(3, b"\x00")
+        + sig1
+        + sig2
+        + threshold
+    )
+    v = EnvelopeVerifier().verify(env_bytes)
+    assert v.multi_party is not None
+    assert v.multi_party.signers_count == 2
+    assert v.multi_party.signers_present == ["producer", "auditor"]
+    assert v.multi_party.threshold_required == 2
+    assert v.multi_party.threshold_met is True
+    assert v.multi_party.required_roles_present is True
+
+
+def test_verify_format2_threshold_unmet_sets_threshold_met_false():
+    # 1 signature but threshold_policy.min_signers = 2.
+    sig = _length_delim(
+        4,
+        _length_delim(1, b"sig_id")
+        + _length_delim(2, b"01")
+        + _length_delim(3, b"producer")
+        + _varint_field(4, 1),
+    )
+    threshold = _length_delim(5, _varint_field(1, 2))
+    env_bytes = (
+        _length_delim(1, b"CTP1")
+        + _varint_field(2, 2)
+        + _length_delim(3, b"\x00")
+        + sig
+        + threshold
+    )
+    v = EnvelopeVerifier().verify(env_bytes)
+    assert v.multi_party.signers_count == 1
+    assert v.multi_party.threshold_required == 2
+    assert v.multi_party.threshold_met is False
+
+
+def test_verify_format2_required_role_missing_sets_required_roles_present_false():
+    # Signature in role "producer" but threshold requires "auditor" too.
+    sig = _length_delim(
+        4,
+        _length_delim(1, b"sig_id")
+        + _length_delim(2, b"01")
+        + _length_delim(3, b"producer")
+        + _varint_field(4, 1),
+    )
+    threshold = _length_delim(
+        5,
+        _varint_field(1, 1)
+        + _length_delim(2, b"producer")
+        + _length_delim(2, b"auditor"),
+    )
+    env_bytes = (
+        _length_delim(1, b"CTP1")
+        + _varint_field(2, 2)
+        + _length_delim(3, b"\x00")
+        + sig
+        + threshold
+    )
+    v = EnvelopeVerifier().verify(env_bytes)
+    assert v.multi_party.required_roles_present is False
+
+
+def test_verify_format2_tsa_present_field_reflects_token_bytes():
+    # tsa_token is field 7, length-delimited bytes.
+    env_with_tsa = (
+        _length_delim(1, b"CTP1")
+        + _varint_field(2, 2)
+        + _length_delim(3, b"\x00")
+        + _length_delim(7, b"fake-tsa-token-bytes")
+    )
+    v = EnvelopeVerifier().verify(env_with_tsa)
+    assert v.tsa is not None
+    assert v.tsa.present is True
+
+    env_no_tsa = _build_minimal_envelope_bytes()
+    v2 = EnvelopeVerifier().verify(env_no_tsa)
+    assert v2.tsa.present is False
