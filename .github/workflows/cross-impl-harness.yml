@@ -78,7 +78,7 @@ jobs:
       - name: Build prerequisite Apache 2.0 modules
         # carvetrace-verify depends on carvetrace-protocol; in CI we only build what
         # carvetrace-verify pulls. If the dependency tree changes (e.g.
-        # carvetrace-sdk-java gets pulled in), extend this step.
+        # carvetrace-sdk-java-core gets pulled in), extend this step.
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           # carvetrace-verify's pom declares a <repositories> entry for

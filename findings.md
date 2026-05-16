@@ -803,7 +803,7 @@ Per-repo commits:
 | 09.11 deviation 5 | RESOLVED | 09.11.1 — `CasStore` triple-aware CAS + `StoreBackedChainHeadStore` persists full ChainHead triple (D47.3 amendment) |
 | 09.02 | RESOLVED | 09.02.1 — WASM third leg of cross-impl harness (D-CC1..D-CC4); 28/28 three-way agreement; Phase-3 D43.8 leaf-prefix port closes pre-existing WASM verifier gap |
 | C-1 | RESOLVED | Per-repo commits across carvetrace-adapters / carvetrace-connect / carvetrace-contracts |
-| F-13 | RESOLVED | Witness-side RESOLVED via 09.05 (D54.1–D54.4). SDK-side closes at 09.07.3 as a no-op under D54.7: reconnaissance confirmed no `CarvetraceClient` / `ManagedChannel` / gRPC stub exists in `carvetrace-sdk-java(-pro)` — integration with `carvetrace-store` is in-process via `ProducerContext`, so there is no gRPC call site to wrap. A forward-compatible `io.carvetrace.sdk.pro.resilience` kit (`DefaultGrpcResilienceConfig`, `RetryableSinkClassifier`, `ResilientEventSink`) ships for customers who later wire a remote `EventSink`; `CarveMetrics` gains the resilience counters per D54.9. No spec version bump (wire format unchanged). See D54.7–D54.9 + the F-13 finding entry below for detail. |
+| F-13 | RESOLVED | Witness-side RESOLVED via 09.05 (D54.1–D54.4). SDK-side closes at 09.07.3 as a no-op under D54.7: reconnaissance confirmed no `CarvetraceClient` / `ManagedChannel` / gRPC stub exists in `carvetrace-sdk-java-core(-pro)` — integration with `carvetrace-store` is in-process via `ProducerContext`, so there is no gRPC call site to wrap. A forward-compatible `io.carvetrace.sdk.pro.resilience` kit (`DefaultGrpcResilienceConfig`, `RetryableSinkClassifier`, `ResilientEventSink`) ships for customers who later wire a remote `EventSink`; `CarveMetrics` gains the resilience counters per D54.9. No spec version bump (wire format unchanged). See D54.7–D54.9 + the F-13 finding entry below for detail. |
 | M2 | RESOLVED | 09.07.4 — D55 + D55.1–D55.3 lock the three carvetrace-cli distribution channels (container-embedded, standalone signed jar in delivery package, customer-internal Maven) with a per-customer-profile selection matrix and a documented GPG-verification prerequisite. The "deferred / sales-motion" framing is replaced by an architectural answer customers read directly from the spec. Spec patches: §10.2.1 added (`carvetrace@2d75315`), §10.3 cross-reference extended (same commit); D55 logged in `carvetrace@29ee0a3`. README installation section: `carvetrace-cli@1f49088`. Delivery-package `cli/README.md` template staged at `carvetrace-witness@3ca8637` and `carvetrace-store@49aadc3` (07.02 / 08.01 productisation pipelines fold these in at packaging time). Documentation-only — spec baseline stays at v3.0. |
 | spec hygiene m1–m5 | RESOLVED | 09.12 v2 + 09.07 audit text fixes — §13.7/§13.9/§13.10 cleanup landed; §7.3 WASM scope note added (this audit); spec-body cross-references reconciled in 09.12 v2 Phase 8; remaining items closed per 09.07 audit. |
 | F-14 | RESOLVED | 09.07.1 — `LifecycleEventCapture` + `ProducerRegisteredIntegrationTest` + `ConsumerErrorIntegrationTest` landed in `carvetrace-sdk-java-pro-spring-boot-starter`. Two green smoke tests assert the wiring that v0.1.0 actually has (post-processor → registrar → consumer dispatcher; metric counter increment on handler throw). The five lifecycle-emission tests originally committed `@Disabled` (per the F-16 follow-up contract) **re-enabled and pass green at 09.07.1.1** alongside the F-16 wiring closures. |
@@ -1046,11 +1046,11 @@ but launch-blocking):
   D54 added to `carvetrace/docs/SPEC_DECISIONS.md` capturing pattern selection,
   configuration surface, and metrics catalogue.
 
-- **SDK-side scope (Phase 2 of prompt 09.05 — gRPC client wrapping in `carvetrace-sdk-java`):
+- **SDK-side scope (Phase 2 of prompt 09.05 — gRPC client wrapping in `carvetrace-sdk-java-core`):
   CLOSED 2026-05-09 under D54.7 as a no-op + forward kit (prompt 09.07.3).** Phase 0
   reconnaissance disproved the prompt's central assumption: there is no `CarvetraceClient`, no
   `*Stub*`, no `ManagedChannel`, no `io.grpc` import, and no Resilience4j dependency in
-  either `carvetrace-sdk-java` or `carvetrace-sdk-java-pro`. Integration with `carvetrace-store` is in-process
+  either `carvetrace-sdk-java-core` or `carvetrace-sdk-java-pro`. Integration with `carvetrace-store` is in-process
   via `io.carvetrace.store.producer.ProducerContext` (the pro module's `EventProducer.wrap(...)`
   takes a `ProducerContext` directly); chain heads persist via the embedded RocksDB
   `EmbeddedChainHeadStore`. The SDK does NOT perform network I/O in v0.1.0, so there is no
@@ -1433,7 +1433,7 @@ $ grep -rln --include='*.java' 'AggregationPartialCodec' \
     carvetrace-protocol/src/main carvetrace-store/store-server/src/main \
     carvetrace-witness/witness-{core,server}/src/main \
     carvetrace-cli/src/main carvetrace-verify/src/main \
-    carvetrace-sdk-java*/src/main
+    carvetrace-sdk-java-core*/src/main
 carvetrace-protocol/src/main/java/io/carvetrace/protocol/lifecycle/AggregationPartialCodec.java
 carvetrace-protocol/src/main/java/io/carvetrace/protocol/lifecycle/ExternalTimeAnchorCodec.java   # doc cross-ref only
 ```
@@ -1523,7 +1523,7 @@ Phase 6) calls `signer.privateKey()` from
 `io.carvetrace.sdk.pro.spring` to compose a `ProducerKeyMaterial` record
 that carries the `PrivateKey` into the `EventSigner` bean factory.
 `Pkcs11EventSigner.privateKey()` (in
-`io.carvetrace.sdk.pkcs11`, `carvetrace-sdk-java`) is package-private — its
+`io.carvetrace.sdk.pkcs11`, `carvetrace-sdk-java-core`) is package-private — its
 javadoc explicitly scopes it to `Pkcs11KeyGenerator`. Result: the
 starter fails to compile against a clean `carvetrace-sdk-java-core`
 working tree.
@@ -1560,7 +1560,7 @@ public-API contract that the starter then has to match.
 (LAUNCH.01 v2 Phase 1).
 
 `Pkcs11EventSigner.privateKey()` widened from package-private to
-public at `carvetrace-sdk-java@cbba966`. Operator decision (recorded in
+public at `carvetrace-sdk-java-core@cbba966`. Operator decision (recorded in
 LAUNCH.01 Phase 1): **ACCEPT**. Rationale: Spring starter
 `CarvetraceAutoConfiguration` line 265 is a real production caller; the
 security invariant (HSM holds key material; method returns handle
@@ -1582,7 +1582,7 @@ real maintenance burden.
 * **151 commits pushed across 11 repos** in dependency order:
   - carvetrace-protocol (foundation, 7 commits)
   - carvetrace-verify (depends on protocol, 13 commits)
-  - carvetrace-sdk-java (depends on protocol, 6 commits)
+  - carvetrace-sdk-java-core (depends on protocol, 6 commits)
   - carvetrace-store (depends on protocol + verify + sdk-java, 17 commits)
   - carvetrace-sdk-java-pro (depends on protocol + verify + sdk-java + store, 15 commits)
   - carvetrace-sdk-java-pro-spring-boot-starter (terminal consumer, 1 commit)
@@ -1592,7 +1592,7 @@ real maintenance burden.
   - carvetrace-verify-wasm (terminal, on `master` branch, 7 commits)
   - carvetrace meta-repo (last, 46 commits)
 * GitHub Packages snapshot repository configured for **5 publishing
-  repos** (carvetrace-protocol, carvetrace-sdk-java, carvetrace-store, carvetrace-sdk-java-pro,
+  repos** (carvetrace-protocol, carvetrace-sdk-java-core, carvetrace-store, carvetrace-sdk-java-pro,
   carvetrace-verify) plus `<repositories>` entries on every consumer pom
 * CI green verification: **deferred to operator** (the dev environment
   for this push had no `gh` auth; per-repo CI runs must be confirmed
@@ -2028,7 +2028,7 @@ don't embed the LICENSE.
 copying top-level LICENSE + NOTICE into META-INF/. New
 `MetaInfLicenseTest` per repo regression-blocks any future build
 change that drops the inclusion. Commits: `carvetrace-protocol@4a12086`,
-`carvetrace-sdk-java@0c64d93`, `carvetrace-verify@b0289b7`.
+`carvetrace-sdk-java-core@0c64d93`, `carvetrace-verify@b0289b7`.
 
 ### F-MA-2 — Store helm chart silent data loss via emptyDir — RESOLVED 2026-05-12
 
