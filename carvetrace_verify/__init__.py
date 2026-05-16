@@ -12,10 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Onde verifier — Python cross-implementation.
+"""Carvetrace verifier — Python cross-implementation.
 
-This package mirrors the Java reference verifier in ``onde-verify`` so that
-``.ctp`` files produced by Onde Store / Onde Witness can be verified by a
+This package mirrors the Java reference verifier in ``carvetrace-verify`` so that
+``.ctp`` files produced by Carvetrace Store / Carvetrace Witness can be verified by a
 second, independent implementation. Cross-validation is the gate that
 catches Java-specific encoding mistakes before they ship to customers.
 

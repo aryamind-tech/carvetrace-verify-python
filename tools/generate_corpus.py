@@ -20,7 +20,7 @@ machinery is in place.
 
 Workflow once 09.06 ships:
 
-1. Build the Java reference: ``cd ../onde-protocol && mvn install``.
+1. Build the Java reference: ``cd ../carvetrace-protocol && mvn install``.
 2. Extract the SCHEMA_HASH:
    ``java -cp ... -e 'System.out.println(HexFormat.of().formatHex(
       io.carvetrace.protocol.content.ContentRefSchema.SCHEMA_HASH))'``
@@ -44,7 +44,7 @@ def main() -> int:
         "PM.01 corpus generator stub: full implementation lands with "
         "prompt 09.06. Today only the Python content_ref module ships; "
         "the Java reference at io.carvetrace.protocol.content has corpus tests "
-        "in onde-protocol/src/test/java/io/onde/protocol/content/.",
+        "in carvetrace-protocol/src/test/java/io/carvetrace/protocol/content/.",
         file=sys.stderr,
     )
     raise NotImplementedError("post-09.06 work")

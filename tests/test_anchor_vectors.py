@@ -12,7 +12,7 @@ parses identically on Java + Python and produces the documented field values.
 Per the prompt 09.14 cross-impl note: Java + Python only; WASM v0.1 does not
 ship RFC 3161 verification (cross_impl_skip = ["wasm"]). This is the
 counterpart to the Java conformance test in
-``onde-protocol/src/test/java/io/onde/protocol/lifecycle/ExternalTimeAnchorCodecTest.java``;
+``carvetrace-protocol/src/test/java/io/carvetrace/protocol/lifecycle/ExternalTimeAnchorCodecTest.java``;
 the two implementations agree byte-for-byte on the wire shape of the D50.1
 ExternalTimeAnchor payload.
 

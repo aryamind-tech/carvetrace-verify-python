@@ -16,7 +16,7 @@ Java fixture emitters in `carvetrace-verify/src/test/`:
 - **V07-multi-segment-2.ctp / V08-multi-segment-3.ctp / V09-multi-segment-5.ctp**
   — produced by `MultiSegmentFixtureEmitter`.
 
-V02 + V03 + V04 + V05 + V06 were Onde Witness server outputs:
+V02 + V03 + V04 + V05 + V06 were Carvetrace Witness server outputs:
 
 - `V02-sample-payments-static-site-demo.ctp`
 - `V03-witness-demo-events-1-to-25.ctp`
@@ -24,7 +24,7 @@ V02 + V03 + V04 + V05 + V06 were Onde Witness server outputs:
 - `V05-witness-demo-events-51-to-75.ctp`
 - `V06-witness-demo-events-76-to-100.ctp`
 
-`onde-witness` was archived during the 2026-05-15 pivot — there is no
+`carvetrace-witness` was archived during the 2026-05-15 pivot — there is no
 CarveTrace-side replacement that runs the equivalent demo workload.
 The corpus shrinks to 4 valid fixtures. The 18 tampered fixtures still
 exercise the full §7 verification step matrix.
@@ -38,7 +38,7 @@ Rationale:
   T07-T08 signature, T09 fingerprint, T11 algorithm, T12 subject hash,
   T13 producer pubkey, T14 alg replacement, T15-T18 length tampering,
   T17 header hash, T19 content-type, T20 trailing byte).
-- Regenerating V02-V06 would require resurrecting `onde-witness`, which
+- Regenerating V02-V06 would require resurrecting `carvetrace-witness`, which
   contradicts the decommissioning decision.
 
 If a follow-on work order adds a long-running demo-event emitter

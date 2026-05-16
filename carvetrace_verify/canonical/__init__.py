@@ -12,9 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Canonical encoding for Onde events.
+"""Canonical encoding for Carvetrace events.
 
-Implements §3.3 of `onde/docs/onde_technical_spec_v3.0.md` — the byte-precise
+Implements §3.3 of `carvetrace/docs/carvetrace_technical_spec_v3.0.md` — the byte-precise
 preimage layout that both the SHA-256 chain hash AND the ECDSA signature cover.
 
 This module is the conformance anchor for Phase 0 of prompt 09.06. The Java

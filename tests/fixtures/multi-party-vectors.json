@@ -1,8 +1,8 @@
 {
   "version": "v3.0.8",
   "spec_section": "§3.3 + D49.3 (multi-party preimage extension)",
-  "spec_doc": "onde/docs/onde_technical_spec_v3.0.md",
-  "decision_doc": "onde/docs/SPEC_DECISIONS.md (D49.1..D49.7)",
+  "spec_doc": "carvetrace/docs/carvetrace_technical_spec_v3.0.md",
+  "decision_doc": "carvetrace/docs/SPEC_DECISIONS.md (D49.1..D49.7)",
   "description": "Cross-implementation conformance vectors for the D49 multi-party canonical preimage. Every conformant implementation (Java, Python, Go, Rust, …) MUST produce the listed preimage_hex AND expected_hash for the listed input fields. The multi_party_indicator byte (0x01 = REQUIRED_ALL, 0x02 = THRESHOLD) is inserted in the preimage immediately after producer_key_fingerprint per D49.3. For multi_party_indicator = 0x00 (single-party), the preimage is byte-identical to §3.3 (D43.5 byte-identity preserved); see canonical-vectors.json for the single-party golden vectors A and B.",
   "encoding_notes": [
     "All multi-byte integers are big-endian.",
@@ -84,5 +84,5 @@
       }
     }
   ],
-  "cross_impl_closed_by": "F-15 / D-WASM-1 (prompt 09.07.2). The Rust/WASM verifier ports the D49 multi-party canonical preimage byte-for-byte (`onde-verify-wasm/src/canonical.rs`); the Rust integration test `onde-verify-wasm/tests/multi_party_vectors.rs` reads this fixture and asserts every listed `preimage_hex` and `expected_hash` matches the Rust port. Java + Python + WASM now reach three-way agreement on D49 multi-party vectors C, D, E. The earlier `cross_impl_skip = [\"wasm\"]` declaration removed in 09.07.2."
+  "cross_impl_closed_by": "F-15 / D-WASM-1 (prompt 09.07.2). The Rust/WASM verifier ports the D49 multi-party canonical preimage byte-for-byte (`carvetrace-verify-wasm/src/canonical.rs`); the Rust integration test `carvetrace-verify-wasm/tests/multi_party_vectors.rs` reads this fixture and asserts every listed `preimage_hex` and `expected_hash` matches the Rust port. Java + Python + WASM now reach three-way agreement on D49 multi-party vectors C, D, E. The earlier `cross_impl_skip = [\"wasm\"]` declaration removed in 09.07.2."
 }

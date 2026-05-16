@@ -15,7 +15,7 @@
 """Conformance test: every vector in tests/fixtures/multi-party-vectors.json
 has the listed preimage_hex and expected_hash. This is the Python reference's
 self-conformance check; the Java side runs the same check via
-MultiPartyVectorsConformanceTest in onde-protocol.
+MultiPartyVectorsConformanceTest in carvetrace-protocol.
 
 09.13 Phase 8 cross-impl harness.
 """

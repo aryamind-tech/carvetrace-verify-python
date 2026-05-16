@@ -68,7 +68,7 @@ class ContentRef:
 
 
 def encode_content_ref(ref: ContentRef) -> bytes:
-    """Encode a :class:`ContentRef` as the OndeEvent.payload bytes for
+    """Encode a :class:`ContentRef` as the CarvetraceEvent.payload bytes for
     a by-reference event.
 
     Layout: ``OCR1`` magic + protobuf-serialised ``ContentRef`` proto
@@ -251,7 +251,7 @@ def assert_schema_hash_pinned() -> None:
     if CONTENT_REF_SCHEMA_HASH == bytes(32):
         raise RuntimeError(
             "CONTENT_REF_SCHEMA_HASH is the placeholder. Run "
-            "tools/generate_corpus.py against onde-protocol to pin "
+            "tools/generate_corpus.py against carvetrace-protocol to pin "
             "the real value before using this Python module in production."
         )
 

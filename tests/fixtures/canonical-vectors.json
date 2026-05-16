@@ -1,7 +1,7 @@
 {
   "version": "v3.0",
   "spec_section": "\u00a73.3 Canonical encoding (normative)",
-  "spec_doc": "onde/docs/onde_technical_spec_v3.0.md",
+  "spec_doc": "carvetrace/docs/carvetrace_technical_spec_v3.0.md",
   "description": "Golden test vectors anchoring cross-implementation conformance for the canonical preimage encoding. Every conformant implementation (Java, Python, Go, Rust, \u2026) MUST produce the listed preimage_hex AND expected_hash for the listed input fields. Any byte-level divergence is a spec violation, NOT an implementation bug.",
   "encoding_notes": [
     "All multi-byte integers are big-endian.",

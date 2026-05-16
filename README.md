@@ -1,4 +1,4 @@
-# onde-verify (Python cross-implementation)
+# carvetrace-verify (Python cross-implementation)
 
 A second, independent implementation of the CarveTrace witness proof verifier, in
 Python. Used to validate the spec and the Java reference verifier against an
@@ -6,7 +6,7 @@ independent reading. **NOT a customer SDK.**
 
 Status: **09.06 Phase 3 complete** — full `.ctp` parser, chain/Merkle/signature
 verifier, corpus, and cross-validation harness. 25/25 fixtures verify
-identically against the Java reference (`onde-verify/onde-verify-cli.jar`).
+identically against the Java reference (`carvetrace-verify/carvetrace-verify-cli.jar`).
 
 ## Purpose
 
@@ -29,7 +29,7 @@ Findings logged during the development of this verifier:
 
 * **F-1 (RESOLVED)** — CTP §5.1 preimage algorithm contradicted v3.0 §3.3 and
   the Java implementation. Patched to CTP_SPECIFICATION.md v1.0.1 (commit on
-  `aryamind-tech/onde-verify`).
+  `aryamind-tech/carvetrace-verify`).
 * **F-2** — CTP §4.3 / §7 step 13 leave the leaf source for Merkle path
   reconstruction undefined for the single-segment full-audit base case. Both
   verifiers SKIP step 13 when paths are empty. Spec patch tracked as prompt
@@ -50,13 +50,13 @@ This is a **test artefact**, not a product:
 
 * **NOT** published to PyPI. There is no plan to publish it.
 * **NOT** a maintained Python SDK. Production producers and consumers should
-  use the Java SDK (`onde-sdk-java-core`) until a customer-driven Python SDK
+  use the Java SDK (`carvetrace-sdk-java-core`) until a customer-driven Python SDK
   is funded.
 * **NOT** intended for customer use. The CLI is suitable for local debugging
   and the cross-impl harness; it is not a deployment target.
 
 The customer-facing Python and Go SDKs are post-MVP roadmap items per
-`onde/docs/onde_technical_spec_v3.0.md` §13.5.
+`carvetrace/docs/carvetrace_technical_spec_v3.0.md` §13.5.
 
 ## What's in here
 
@@ -94,28 +94,28 @@ tools/
 ```
 
 The verifier is **stdlib + cryptography only** — no `cbor2`, no `protobuf`,
-no Onde-specific dependencies, no Java reference imports. The CBOR header
+no Carvetrace-specific dependencies, no Java reference imports. The CBOR header
 reader and Protobuf3 wire-format reader are hand-rolled (~250 lines combined)
 specifically so the implementation forces a careful reading of CTP §3 / §4.
 This is the prompt-09.06 design intent: "spec implementability check."
 
 ## How to run the harness locally
 
-You need the sibling repo `aryamind-tech/onde-verify` checked out alongside
+You need the sibling repo `aryamind-tech/carvetrace-verify` checked out alongside
 this one (the Java reference is built from there).
 
 ```
 ~/projects/
-├── onde-verify/             # sibling
-└── onde-verify-python/      # this repo
+├── carvetrace-verify/             # sibling
+└── carvetrace-verify-python/      # this repo
 ```
 
 Build the Java CLI jar once per session:
 
 ```bash
-cd ../onde-verify
+cd ../carvetrace-verify
 mvn -DskipTests package
-ls target/onde-verify-*-cli.jar
+ls target/carvetrace-verify-*-cli.jar
 ```
 
 Then from this repo:
@@ -139,14 +139,14 @@ python3 tools/run_cross_impl.py
 
 The CI workflow at `.github/workflows/cross-impl-harness.yml` runs steps
 2–4 on every PR. CI failures block merges into this repo only — they do
-**not** block customer product (`onde-verify`) releases.
+**not** block customer product (`carvetrace-verify`) releases.
 
 ## How to add new test files to the corpus
 
 ### Valid fixtures
 
 1. Generate a `.ctp` file using the Java SDK (e.g. via `CtpFixture`,
-   `onde witness` CLI, or running an Onde Witness instance).
+   `carvetrace witness` CLI, or running an Carvetrace Witness instance).
 2. Drop it into `tests/corpus/valid/V<NN>-<descriptive-name>.ctp`. Use the
    next sequential number.
 3. Re-run the tampering generator:
@@ -184,7 +184,7 @@ from a future Java fixture generator (prompt 09.06.3).
 
 ## Why no PyPI publication
 
-Per `onde/docs/STRATEGY_DECISIONS.md` §13.5, customer-facing Python and Go
+Per `carvetrace/docs/STRATEGY_DECISIONS.md` §13.5, customer-facing Python and Go
 SDKs are post-MVP roadmap items. This repository is a validation-gate test
 artefact whose only purpose is to keep the spec honest by surfacing
 disagreements between Java and an independent reading. Publishing it to PyPI
@@ -192,11 +192,11 @@ would imply maintenance commitments (version compatibility, deprecation
 windows, customer support) that are not appropriate for a test artefact.
 
 A customer-facing Python SDK lands when a paying customer drives the
-requirement. At that point a fresh repo (`onde-sdk-python`?) ships under a
+requirement. At that point a fresh repo (`carvetrace-sdk-python`?) ships under a
 proper product lifecycle. This repo continues to exist as the cross-impl
 harness host, regardless.
 
 ## License
 
 Apache 2.0. Matches the rest of the open verification layer per
-`onde/docs/STRATEGY_DECISIONS.md` §S5.
+`carvetrace/docs/STRATEGY_DECISIONS.md` §S5.

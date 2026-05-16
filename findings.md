@@ -20,12 +20,12 @@ See CTP_SPECIFICATION.md Appendix C changelog v1.0.1.
 
 **Severity:** Critical (would cause cross-impl divergence on any non-trivial event).
 
-**Discovered while:** reading `onde-verify/CTP_SPECIFICATION.md` v1.0.0 §5.1 in
+**Discovered while:** reading `carvetrace-verify/CTP_SPECIFICATION.md` v1.0.0 §5.1 in
 preparation for Phase 1 of 09.06.
 
 **Two contradictory specifications of the canonical event-hash preimage exist:**
 
-### (a) `onde/docs/onde_technical_spec_v3.0.md` §3.3 (committed 2026-05-08)
+### (a) `carvetrace/docs/carvetrace_technical_spec_v3.0.md` §3.3 (committed 2026-05-08)
 
 ```
 preimage = parent_hash                                  (32 raw bytes)
@@ -42,7 +42,7 @@ This algorithm matches `io.carvetrace.protocol.chain.HashComputer.preimage(...)`
 (verified via Phase 0 conformance gate of 09.06: both golden vectors PASS preimage_hex
 AND expected_hash byte-exact).
 
-### (b) `onde-verify/CTP_SPECIFICATION.md` v1.0.0 §5.1
+### (b) `carvetrace-verify/CTP_SPECIFICATION.md` v1.0.0 §5.1
 
 ```
 preimage(event) =
@@ -103,7 +103,7 @@ block the verifier work.
 
 ### Resolution path (for spec patch, NOT pre-emptive fix)
 
-Recommended: **update `onde-verify/CTP_SPECIFICATION.md` §5.1** to match the v3.0
+Recommended: **update `carvetrace-verify/CTP_SPECIFICATION.md` §5.1** to match the v3.0
 §3.3 algorithm verbatim. The "frozen for v1 launch" claim on CTP_SPECIFICATION.md doesn't
 apply to §5.1 because §5.1 was already wrong at v1.0.0 publication; correcting an
 error is a patch (1.0.0 → 1.0.1), not a breaking change. The Java implementation
@@ -155,7 +155,7 @@ reconstruction returns `genesis` against expected `segment_root`).
 
 ### Existing decision: D26 already noted this
 
-`onde/docs/SPEC_DECISIONS.md` D26 records this as a known spec gap from week
+`carvetrace/docs/SPEC_DECISIONS.md` D26 records this as a known spec gap from week
 5 (Prompt 05.02 / 05.03):
 
 > "CTP_SPECIFICATION.md §4.3 says merkle_paths[i-1] 'links' anchors[i] to
@@ -210,7 +210,7 @@ tampering doesn't trigger any check.
 **Severity:** Minor (producer-side spec violation; verifiers MUST accept either form).
 
 **Discovered while:** running the Phase 1 Python verifier against the existing
-`vector_a.ctp` reference fixture (in `onde-verify-wasm/tests/fixtures/`).
+`vector_a.ctp` reference fixture (in `carvetrace-verify-wasm/tests/fixtures/`).
 
 ### The discrepancy
 
@@ -341,7 +341,7 @@ many-to-one. No spec issue; documented for future implementers.
 clarified).
 
 **Discovered while:** logging Phase 1 (D43) of prompt 09.06.5 in
-`onde/docs/SPEC_DECISIONS.md`.
+`carvetrace/docs/SPEC_DECISIONS.md`.
 
 ### The ambiguity
 
@@ -393,7 +393,7 @@ between them without spec-author clarification.
 
 ### Three secondary gaps logged in D43
 
-* **D43.1 config impact** — `OndeNodeServerConfig` (PUBLIC API per D41)
+* **D43.1 config impact** — `CarvetraceNodeServerConfig` (PUBLIC API per D41)
   needs new `rotationUtcHour` + `segmentMaxBytes` fields. Backward-compatible
   but a public-API addition. Confirm field names + defaults.
 * **D43.4 unbounded replay** — recovery is O(N) over segment events. Likely
@@ -402,9 +402,9 @@ between them without spec-author clarification.
   Merkle-state checkpointing.
 * **`segment_rotation` lifecycle proto** — Phase 2 of 09.06.5 references a
   `segment_rotation` event type that doesn't exist in
-  `onde-protocol/src/main/proto/`. Adding it requires a new proto message,
+  `carvetrace-protocol/src/main/proto/`. Adding it requires a new proto message,
   schema_hash, and SchemaRegistry entry. Producer-side change in Apache 2.0
-  module → minor-version bump for `onde-protocol`. Confirm proto field
+  module → minor-version bump for `carvetrace-protocol`. Confirm proto field
   layout before implementing.
 
 ### Status
@@ -423,15 +423,15 @@ documented in SPEC_DECISIONS.md D43 "Implementation gating" section.
 * Auto-resolve by reading Java code intent: there is no Java code yet that
   implements multi-segment Merkle (per F-5). The intent has to come from the
   spec author.
-* Touch any code in onde-store, onde-witness, onde-verify, or
-  onde-verify-python until Q1 is answered.
+* Touch any code in carvetrace-store, carvetrace-witness, carvetrace-verify, or
+  carvetrace-verify-python until Q1 is answered.
 
 
 ## F-6 — D43.2 anchor semantics (RESOLVED 2026-05-08)
 
 **Resolution:** spec author selected R3 (anchors stay = segment roots; paths
 are within-segment inclusion proofs). D43.2 rewritten to lock R3 explicitly
-in `onde/docs/SPEC_DECISIONS.md`. Q1–Q4 all answered; Phases 2–11 of prompt
+in `carvetrace/docs/SPEC_DECISIONS.md`. Q1–Q4 all answered; Phases 2–11 of prompt
 09.06.5 unblocked.
 
 
@@ -473,7 +473,7 @@ same boundary and breaking chain canonicality.
 **Resolution:** `ProducerContext.open` no longer installs the emitter.
 A new public method `enableLifecycleEmission()` is called explicitly:
 
-  - `OndeNodeServer.start()` (primary path) calls it immediately after
+  - `CarvetraceNodeServer.start()` (primary path) calls it immediately after
     opening the producer.
   - `BackupNodeServiceImpl.promote()` calls it as part of the promotion
     sequence, BEFORE flipping the `promoted` flag (so any post-promotion
@@ -495,7 +495,7 @@ loudly rather than silently retrying.
   - `promoteInstallsLifecycleEmitter` — pre-emitter writes do NOT produce
     lifecycle events; post-emission writes DO.
 
-See onde-store commit `c864378`.
+See carvetrace-store commit `c864378`.
 
 
 ## M1 — §6.2 "annotations are declarative markers" prose contradicts shipped runtime (RESOLVED 2026-05-08)
@@ -504,27 +504,27 @@ See onde-store commit `c864378`.
 the prose was wrong).
 
 **Discovered while:** auditing v3.0 §6.2 in preparation for prompt 09.11. The
-pre-09.11 §6.2 prose described `@OndeProducer` / `@OndeConsumer` as "thin
+pre-09.11 §6.2 prose described `@CarvetraceProducer` / `@CarvetraceConsumer` as "thin
 adapters" / "useful for IDE tooling", which contradicted both the shipped
 `@CarveAggregationProducer` runtime (D44.6 / 09.08) and the broader runtime
 that 09.11 was about to ship.
 
 **Resolution:** prompt 09.11 ships D47 (the annotation runtime for
-`@OndeProducer` + extended `@OndeConsumer`) and rewrites §6.2 to document
+`@CarvetraceProducer` + extended `@CarvetraceConsumer`) and rewrites §6.2 to document
 the actual runtime. Annotations now correctly described as driving:
 
-* `@OndeProducer` → `CarveRuntime.invokeProducer` → `ProducerInvoker`
+* `@CarvetraceProducer` → `CarveRuntime.invokeProducer` → `ProducerInvoker`
   (D47.1; distinct from `AggregationProducerProcessor` per Phase 0
   reconnaissance).
-* `@OndeConsumer` → extended `ConsumerDispatcher` (D47.2; EXTENDED from
+* `@CarvetraceConsumer` → extended `ConsumerDispatcher` (D47.2; EXTENDED from
   09.08, not duplicated; wires `ConsumerCheckpointer` and emits
   `consumer.error` on uncaught exceptions).
 * `@CarveAggregationProducer` → `AggregationProducerProcessor` (D44.6 /
   09.08, unchanged).
 
 Persistence interfaces `ChainHeadStore` + `ConsumerCheckpointer` placed in
-`onde-sdk-java-core` (D47.3 cycle-break, mirrors 09.08 D44.4
-`DeduplicationIndex` placement) so onde-store can host the Store-backed
+`carvetrace-sdk-java-core` (D47.3 cycle-break, mirrors 09.08 D44.4
+`DeduplicationIndex` placement) so carvetrace-store can host the Store-backed
 implementations without breaking the dependency layering.
 
 Phase 8 of 09.11 ships an `AnnotationVsDirectApiByteIdentityTest` proving
@@ -532,21 +532,21 @@ the runtime is a thin wrapper over `HashComputer` — the annotation path
 produces byte-identical chain hashes to the direct-API path for the same
 envelope inputs.
 
-See onde-sdk-java-pro commits `ab279d0` (ProducerInvoker + CarveRuntime),
+See carvetrace-sdk-java-pro commits `ab279d0` (ProducerInvoker + CarveRuntime),
 `44c1dc8` (extended ConsumerDispatcher), `925426d` (byte-identity test);
-onde commit `788f5df` (§6.2 rewrite + D47 in Appendix B + Appendix D entry).
+carvetrace commit `788f5df` (§6.2 rewrite + D47 in Appendix B + Appendix D entry).
 
 
-## F-9 — `OndeNodeServer.start()` throws on `tlsEnabled=true` (RESOLVED 2026-05-08)
+## F-9 — `CarvetraceNodeServer.start()` throws on `tlsEnabled=true` (RESOLVED 2026-05-08)
 
 **Severity:** High (production deployments cannot enable transport-layer mTLS
 even though the only thing missing was the wiring).
 
 **Discovered while:** auditing v3.0 §13.10 in preparation for prompt 09.10.
 The week-2 placeholder at
-`io.carvetrace.store.OndeNodeServer.start` threw `IllegalStateException("TLS
+`io.carvetrace.store.CarvetraceNodeServer.start` threw `IllegalStateException("TLS
 support is not yet wired up — set tlsEnabled=false for dev or wait for the
-mTLS prompt")` whenever `OndeNodeServerConfig.tlsEnabled()` was true. This
+mTLS prompt")` whenever `CarvetraceNodeServerConfig.tlsEnabled()` was true. This
 was a deliberate safety guard so production deployments wouldn't silently
 launch unencrypted, but it also blocked them from launching encrypted.
 
@@ -574,12 +574,12 @@ When `tlsEnabled=false`, plaintext gRPC is still supported (development
 only) but a stderr warning fires so operators don't accidentally launch
 unencrypted in production.
 
-**Tests:** 5 new `OndeNodeServerTlsTest` cases covering generate-on-first-
+**Tests:** 5 new `CarvetraceNodeServerTlsTest` cases covering generate-on-first-
 start, reuse-on-restart, fail-loud-on-malformed-key, custom-TlsConfig, and
 plaintext-fallback. Full store-server suite green at 372/372.
 
-See onde-store commit `0624d7c` (D46.8 wire-up); D46.1–D46.9 in
-`onde/docs/SPEC_DECISIONS.md`.
+See carvetrace-store commit `0624d7c` (D46.8 wire-up); D46.1–D46.9 in
+`carvetrace/docs/SPEC_DECISIONS.md`.
 
 
 ## 09.11 deviation 3 — Spring Boot starter deferred to v0.1.1 (RESOLVED 2026-05-09)
@@ -590,7 +590,7 @@ ergonomic for Spring Boot consumers; the underlying
 it manually via a small `@Configuration` class).
 
 **Origin:** prompt 09.11 D47.4 deviation. The original 09.11 v3 draft
-specified `onde-sdk-java-pro-spring-boot-starter` as a sibling Maven
+specified `carvetrace-sdk-java-pro-spring-boot-starter` as a sibling Maven
 module; the 09.11 execution shipped the manual-`@Configuration` recipe
 on `CarveAnnotationRegistrar`'s javadoc instead, deferring the full
 starter to a v0.1.1 follow-up to keep the v0.1.0 surface free of
@@ -600,42 +600,42 @@ Spring transitive dependencies.
 starter as a **separate sibling repository** rather than a sibling
 Maven module:
 
-* New repo: `aryamind-tech/onde-sdk-java-pro-spring-boot-starter`
-* Maven coordinate: `io.carvetrace:onde-sdk-java-pro-spring-boot-starter`
+* New repo: `aryamind-tech/carvetrace-sdk-java-pro-spring-boot-starter`
+* Maven coordinate: `io.carvetrace:carvetrace-sdk-java-pro-spring-boot-starter`
   (private channel per spec §10.3)
-* License: proprietary commercial (matches `onde-sdk-java-pro`)
+* License: proprietary commercial (matches `carvetrace-sdk-java-pro`)
 
 Separate-repo placement (vs sibling-module) preserves the dependency
 hygiene that motivated the 09.11 deviation: non-Spring users of
-`onde-sdk-java-pro` never see Spring transitively. D47.4 sub-decisions
-D47.4.1–D47.4.4 cover the auto-configuration contract, `OndeProperties`
+`carvetrace-sdk-java-pro` never see Spring transitively. D47.4 sub-decisions
+D47.4.1–D47.4.4 cover the auto-configuration contract, `CarvetraceProperties`
 schema, license-boundary preservation, and private-channel
 distribution.
 
 The starter ships:
 
-* `OndeAutoConfiguration` (Spring Boot 3.x `@AutoConfiguration`) wiring
+* `CarvetraceAutoConfiguration` (Spring Boot 3.x `@AutoConfiguration`) wiring
   `CarveRuntime`, `CarveAnnotationRegistrar`, and the
-  `OndeBeanPostProcessor` that auto-registers
-  `@OndeProducer` / `@OndeConsumer` / `@CarveAggregationProducer` beans.
-* `OndeProperties` (record) bound under prefix `onde.*`.
-* `OndeMetricsActuatorEndpoint` (`@ConditionalOnClass`-guarded, only
+  `CarvetraceBeanPostProcessor` that auto-registers
+  `@CarvetraceProducer` / `@CarvetraceConsumer` / `@CarveAggregationProducer` beans.
+* `CarvetraceProperties` (record) bound under prefix `carvetrace.*`.
+* `CarvetraceMetricsActuatorEndpoint` (`@ConditionalOnClass`-guarded, only
   loads when Spring Boot Actuator is on the classpath).
 * `SampleProducerApp` + integration test demonstrating end-to-end
   wiring through the Spring path.
 
 The cross-path byte-identity proof between the annotation runtime and
 the direct API already ships in
-`onde-sdk-java-pro`'s `AnnotationVsDirectApiByteIdentityTest` (09.11
+`carvetrace-sdk-java-pro`'s `AnnotationVsDirectApiByteIdentityTest` (09.11
 Phase 8); re-running it through the Spring wiring is a follow-up
 documented in the starter's `EXECUTION_NOTES.md`.
 
-See onde-sdk-java-pro-spring-boot-starter commits `eacba53` (initial
-scaffold), `cb4ee0b` (OndeAutoConfiguration + collaborator beans),
-`a6d1c19` (BeanPostProcessor tests), `e797183` (OndeProperties tests),
+See carvetrace-sdk-java-pro-spring-boot-starter commits `eacba53` (initial
+scaffold), `cb4ee0b` (CarvetraceAutoConfiguration + collaborator beans),
+`a6d1c19` (BeanPostProcessor tests), `e797183` (CarvetraceProperties tests),
 `f833675` (actuator endpoint tests), `176a036` (sample app +
-integration test), `1b9ce2f` (comprehensive README); onde-sdk-java-pro
-commit `b8982ec` (README cross-reference); onde commits `d65749a`
+integration test), `1b9ce2f` (comprehensive README); carvetrace-sdk-java-pro
+commit `b8982ec` (README cross-reference); carvetrace commits `d65749a`
 (D47.4 revised in SPEC_DECISIONS.md + Appendix A) and `5d74e3d`
 (spec Appendix D entry).
 
@@ -696,16 +696,16 @@ through `cf_heads`. Three concrete changes:
    and the legacy hash-only takeover path
    (`chainHeadLegacyHashOnlyEntryReadsAsZeroTriple`).
 
-No changes were needed to `onde-sdk-java-core` (`ChainHead` was
-already correct), `onde-sdk-java-pro` (`EmbeddedChainHeadStore`
+No changes were needed to `carvetrace-sdk-java-core` (`ChainHead` was
+already correct), `carvetrace-sdk-java-pro` (`EmbeddedChainHeadStore`
 already persisted the triple, and `ProducerInvoker` already computed
-the advance correctly). Only `onde-store` and the spec required edits.
+the advance correctly). Only `carvetrace-store` and the spec required edits.
 
 Spec patch: D47.3 amendment recorded in Appendix D. §6.2 prose extended;
 Appendix B D47 row updated; Appendix D entry added.
 
-See onde-store commit (this prompt's single commit on that repo) and
-onde commit (spec patch).
+See carvetrace-store commit (this prompt's single commit on that repo) and
+carvetrace commit (spec patch).
 
 
 ## 09.02 — WASM verifier cross-compatibility (RESOLVED 2026-05-09 via 09.02.1)
@@ -717,31 +717,31 @@ already exercised against the shared 28-fixture corpus
 (`tests/corpus/{valid,tampered}/`) by `tools/run_cross_impl.py` /
 `.github/workflows/cross-impl-harness.yml` (shipped in 09.06 / 09.06.5,
 28/28 full agreement). The third independent implementation — the WASM
-verifier in `onde-verify-wasm` — had only Rust unit tests against three
+verifier in `carvetrace-verify-wasm` — had only Rust unit tests against three
 hand-generated fixtures (`tests/cross_compat.rs`); it was NOT exercised
 against the canonical 28-fixture corpus, leaving D-CC1's three-way
 agreement invariant unproven.
 
 **Resolution.** Prompt 09.02.1 closes the gap end-to-end:
 
-- **D-CC1..D-CC4** logged in `onde/docs/SPEC_DECISIONS.md` (three-way
-  conformance, corpus-stays-in-onde-verify-python, Node.js target,
+- **D-CC1..D-CC4** logged in `carvetrace/docs/SPEC_DECISIONS.md` (three-way
+  conformance, corpus-stays-in-carvetrace-verify-python, Node.js target,
   customer-facing trust statement).
-- **WASM Node.js conformance harness** (`onde-verify-wasm/tests/conformance/conformance.js`)
+- **WASM Node.js conformance harness** (`carvetrace-verify-wasm/tests/conformance/conformance.js`)
   loads the shared corpus + `expected.json` and asserts byte-identical
   PASS/FAIL via the same axis-translation + attribution-normalisation
   logic as `tools/run_cross_impl.py`.
-- **D43.8 leaf-prefix port** in `onde-verify-wasm/src/verifier.rs` —
+- **D43.8 leaf-prefix port** in `carvetrace-verify-wasm/src/verifier.rs` —
   the Phase-2 first run of the harness exposed a real WASM gap on
   V07/V08/V09 (the multi-segment fixtures introduced by 09.06.5). The
   WASM verifier predated D43.8 and seeded its Merkle walk with
   `chain.anchors[i-1]` instead of the 32-byte leaf prefix per
   CTP_SPECIFICATION v1.0.2 §5.2. Phase-3 ports the Java logic 1:1.
   Conformance after the fix: 28/28.
-- **CI workflow** in `onde-verify-wasm/.github/workflows/wasm-conformance.yml`
+- **CI workflow** in `carvetrace-verify-wasm/.github/workflows/wasm-conformance.yml`
   runs the harness on every push + PR (additive to the existing
   `cross-impl-harness.yml`; both green = three-way agreement enforced).
-- **Customer-facing statement** in `onde-verify/README.md`
+- **Customer-facing statement** in `carvetrace-verify/README.md`
   ("Cross-implementation compatibility" section, after Quickstart).
 - **Spec patch** new §7.7 subsection, Appendix B D-CC row, Appendix D entry.
 
@@ -751,10 +751,10 @@ preparation (the same audit that surfaced 09.11 deviations 3 and 5);
 
 Per-repo commits (local-only per operator override; no push):
 
-- onde meta — D-CC decisions + spec Appendix D entry
-- onde-verify-wasm — Phase 2 wrapper + Phase 3 verifier patch + Phase 4 CI workflow
-- onde-verify — Phase 5 README cross-compat section
-- onde-verify-python — this findings.md entry
+- carvetrace meta — D-CC decisions + spec Appendix D entry
+- carvetrace-verify-wasm — Phase 2 wrapper + Phase 3 verifier patch + Phase 4 CI workflow
+- carvetrace-verify — Phase 5 README cross-compat section
+- carvetrace-verify-python — this findings.md entry
 
 
 ## C-1 — Commercial-tier README BUSL prose drift (RESOLVED 2026-05-08)
@@ -763,7 +763,7 @@ Per-repo commits (local-only per operator override; no push):
 correct).
 
 **Discovery:** during 09.04 Phase 4-8 finalisation. Three commercial-tier
-repos (`onde-adapters`, `onde-connect`, `onde-contracts`) had README
+repos (`carvetrace-adapters`, `carvetrace-connect`, `carvetrace-contracts`) had README
 License sections still referencing the historical BUSL 1.1 licensing
 plan despite their `LICENSE` files having been correctly updated to
 proprietary commercial during 09.03.
@@ -774,9 +774,9 @@ in the LICENSE files. Verified zero remaining "BUSL" / "Business Source
 License" / "BSL" matches in any of the three READMEs.
 
 Per-repo commits:
-  - onde-adapters `c293d3a`
-  - onde-connect `0318690`
-  - onde-contracts `06a3395`
+  - carvetrace-adapters `c293d3a`
+  - carvetrace-connect `0318690`
+  - carvetrace-contracts `06a3395`
 
 
 ---
@@ -787,31 +787,31 @@ Per-repo commits:
 |---------|--------|----------------------|
 | F-1 | RESOLVED | 09.06.1 — CTP §5.1 patched to v1.0.1 |
 | F-2 | RESOLVED | 09.06.5 — D43.2 R3 lock + D26 single-segment-skip preserved |
-| F-3 | RESOLVED | onde-verify `a3576b0` — canonical CBOR encoder switch |
-| F-4(a) | RESOLVED | onde-verify `cd359aa` — Java public Result collapsed to 2-state |
+| F-3 | RESOLVED | carvetrace-verify `a3576b0` — canonical CBOR encoder switch |
+| F-4(a) | RESOLVED | carvetrace-verify `cd359aa` — Java public Result collapsed to 2-state |
 | F-4(b) | RESOLVED | 09.06 Phase 3 — harness `PY_STEP_TO_JAVA_AXIS` mapping landed |
 | F-5 | RESOLVED | 09.06.5 — D43 implementation lands the multi-segment-Merkle code path that F-5 anticipated |
 | F-6 | RESOLVED | 09.06.5 — spec author selected R3 |
 | F-7 | DEFERRED | Per D43.4 rationale; revisit on customer signal, not pre-launch |
-| F-8 | RESOLVED | onde-store `c864378` — follower contexts no longer install emitter |
+| F-8 | RESOLVED | carvetrace-store `c864378` — follower contexts no longer install emitter |
 | F-9 | RESOLVED | 09.10 — D46.8 throw-on-tlsEnabled fix + full mTLS wire-up |
 | M1  | RESOLVED | 09.11 (D47) — annotation runtime ships; §6.2 prose rewritten. Re-confirmed RESOLVED in 09.12 v2 Phase 8: 09.13 (D49) further extended §6.2 with multi-party annotation semantics; the post-09.13 §6.2 is a coherent narrative (single-party → multi-party → consumer modes → aggregation → persistence). |
-| M2  | RESOLVED | 09.07.4 (D55) — onde-cli delivery channel locked to three explicit channels: container-embedded (`/opt/onde/bin/onde-cli.jar`), standalone signed jar in delivery package, customer-internal Maven. See the M2 row below for the closure detail and commit references. |
+| M2  | RESOLVED | 09.07.4 (D55) — carvetrace-cli delivery channel locked to three explicit channels: container-embedded (`/opt/carvetrace/bin/carvetrace-cli.jar`), standalone signed jar in delivery package, customer-internal Maven. See the M2 row below for the closure detail and commit references. |
 | M3  | RESOLVED | 09.10 (D46) — node-to-node mTLS shipped, closing the §9.6 vs §13.10 gap (= F-9 in this file). Re-confirmed RESOLVED in 09.12 v2 Phase 8: §13.10 entry removed from the deferred-features table because mTLS is shipped. |
-| spec hygiene m1–m5 | SURFACED FOR 09.07 | The five-review synthesis (post-09.06.5) identified five spec-hygiene items (cross-reference consistency between §13 deferred-features entries and the spec body sections that reference them; ordering-mode terminology consistency between §6.2, §9.2, §9.3, §13; `onde-sdk-java-pro-spring-boot-starter` cross-references across §6.2 / §10.3 / Appendix A; consistency of "private direct delivery" wording across §10.2, §S9, §S10 in STRATEGY_DECISIONS). 09.12 v2 cannot reasonably catch all of these without overstepping its consolidation scope; surfaced as 09.07 alignment-audit input rather than resolved here per the prompt's anti-pattern rule "Don't add new architectural decisions in 09.12. If something surfaces that needs a decision, surface it as a finding for 09.07 to address." |
+| spec hygiene m1–m5 | SURFACED FOR 09.07 | The five-review synthesis (post-09.06.5) identified five spec-hygiene items (cross-reference consistency between §13 deferred-features entries and the spec body sections that reference them; ordering-mode terminology consistency between §6.2, §9.2, §9.3, §13; `carvetrace-sdk-java-pro-spring-boot-starter` cross-references across §6.2 / §10.3 / Appendix A; consistency of "private direct delivery" wording across §10.2, §S9, §S10 in STRATEGY_DECISIONS). 09.12 v2 cannot reasonably catch all of these without overstepping its consolidation scope; surfaced as 09.07 alignment-audit input rather than resolved here per the prompt's anti-pattern rule "Don't add new architectural decisions in 09.12. If something surfaces that needs a decision, surface it as a finding for 09.07 to address." |
 | 09.11 deviation 3 | RESOLVED | 09.11.0a — Spring Boot starter shipped as separate sibling repo (D47.4 revised) |
 | 09.11 deviation 5 | RESOLVED | 09.11.1 — `CasStore` triple-aware CAS + `StoreBackedChainHeadStore` persists full ChainHead triple (D47.3 amendment) |
 | 09.02 | RESOLVED | 09.02.1 — WASM third leg of cross-impl harness (D-CC1..D-CC4); 28/28 three-way agreement; Phase-3 D43.8 leaf-prefix port closes pre-existing WASM verifier gap |
-| C-1 | RESOLVED | Per-repo commits across onde-adapters / onde-connect / onde-contracts |
-| F-13 | RESOLVED | Witness-side RESOLVED via 09.05 (D54.1–D54.4). SDK-side closes at 09.07.3 as a no-op under D54.7: reconnaissance confirmed no `OndeClient` / `ManagedChannel` / gRPC stub exists in `onde-sdk-java(-pro)` — integration with `onde-store` is in-process via `ProducerContext`, so there is no gRPC call site to wrap. A forward-compatible `io.carvetrace.sdk.pro.resilience` kit (`DefaultGrpcResilienceConfig`, `RetryableSinkClassifier`, `ResilientEventSink`) ships for customers who later wire a remote `EventSink`; `CarveMetrics` gains the resilience counters per D54.9. No spec version bump (wire format unchanged). See D54.7–D54.9 + the F-13 finding entry below for detail. |
-| M2 | RESOLVED | 09.07.4 — D55 + D55.1–D55.3 lock the three onde-cli distribution channels (container-embedded, standalone signed jar in delivery package, customer-internal Maven) with a per-customer-profile selection matrix and a documented GPG-verification prerequisite. The "deferred / sales-motion" framing is replaced by an architectural answer customers read directly from the spec. Spec patches: §10.2.1 added (`onde@2d75315`), §10.3 cross-reference extended (same commit); D55 logged in `onde@29ee0a3`. README installation section: `onde-cli@1f49088`. Delivery-package `cli/README.md` template staged at `onde-witness@3ca8637` and `onde-store@49aadc3` (07.02 / 08.01 productisation pipelines fold these in at packaging time). Documentation-only — spec baseline stays at v3.0. |
+| C-1 | RESOLVED | Per-repo commits across carvetrace-adapters / carvetrace-connect / carvetrace-contracts |
+| F-13 | RESOLVED | Witness-side RESOLVED via 09.05 (D54.1–D54.4). SDK-side closes at 09.07.3 as a no-op under D54.7: reconnaissance confirmed no `CarvetraceClient` / `ManagedChannel` / gRPC stub exists in `carvetrace-sdk-java(-pro)` — integration with `carvetrace-store` is in-process via `ProducerContext`, so there is no gRPC call site to wrap. A forward-compatible `io.carvetrace.sdk.pro.resilience` kit (`DefaultGrpcResilienceConfig`, `RetryableSinkClassifier`, `ResilientEventSink`) ships for customers who later wire a remote `EventSink`; `CarveMetrics` gains the resilience counters per D54.9. No spec version bump (wire format unchanged). See D54.7–D54.9 + the F-13 finding entry below for detail. |
+| M2 | RESOLVED | 09.07.4 — D55 + D55.1–D55.3 lock the three carvetrace-cli distribution channels (container-embedded, standalone signed jar in delivery package, customer-internal Maven) with a per-customer-profile selection matrix and a documented GPG-verification prerequisite. The "deferred / sales-motion" framing is replaced by an architectural answer customers read directly from the spec. Spec patches: §10.2.1 added (`carvetrace@2d75315`), §10.3 cross-reference extended (same commit); D55 logged in `carvetrace@29ee0a3`. README installation section: `carvetrace-cli@1f49088`. Delivery-package `cli/README.md` template staged at `carvetrace-witness@3ca8637` and `carvetrace-store@49aadc3` (07.02 / 08.01 productisation pipelines fold these in at packaging time). Documentation-only — spec baseline stays at v3.0. |
 | spec hygiene m1–m5 | RESOLVED | 09.12 v2 + 09.07 audit text fixes — §13.7/§13.9/§13.10 cleanup landed; §7.3 WASM scope note added (this audit); spec-body cross-references reconciled in 09.12 v2 Phase 8; remaining items closed per 09.07 audit. |
-| F-14 | RESOLVED | 09.07.1 — `LifecycleEventCapture` + `ProducerRegisteredIntegrationTest` + `ConsumerErrorIntegrationTest` landed in `onde-sdk-java-pro-spring-boot-starter`. Two green smoke tests assert the wiring that v0.1.0 actually has (post-processor → registrar → consumer dispatcher; metric counter increment on handler throw). The five lifecycle-emission tests originally committed `@Disabled` (per the F-16 follow-up contract) **re-enabled and pass green at 09.07.1.1** alongside the F-16 wiring closures. |
+| F-14 | RESOLVED | 09.07.1 — `LifecycleEventCapture` + `ProducerRegisteredIntegrationTest` + `ConsumerErrorIntegrationTest` landed in `carvetrace-sdk-java-pro-spring-boot-starter`. Two green smoke tests assert the wiring that v0.1.0 actually has (post-processor → registrar → consumer dispatcher; metric counter increment on handler throw). The five lifecycle-emission tests originally committed `@Disabled` (per the F-16 follow-up contract) **re-enabled and pass green at 09.07.1.1** alongside the F-16 wiring closures. |
 | F-15 | RESOLVED | 09.07.2 — D-WASM-1 (D49 multi-party canonical preimage) + D-WASM-2 (D50 ExternalTimeAnchor codec) shipped byte-for-byte in Rust/WASM. All 5 previously-skipped fixtures (3 multi-party + 2 anchor) reach Java + Python + WASM three-way agreement. The `cross_impl_skip = ["wasm"]` declarations removed from `multi-party-vectors.json` and `anchor-vectors.json`; closure recorded under `cross_impl_closed_by`. F-15 RESOLVED at the cross-impl conformance contract level. |
 | F-15-PARTIAL | RESOLVED | 09.07.5 — Reframed under WASM-as-demo per spec §7.3 verifier-roles split (Java authoritative / Python reference / WASM marketing-site demo). Full RFC 3161 cryptographic verification is a non-goal for the demo verifier; `EXTERNAL_TIME_ANCHOR_INVALID` for real-looking tokens correctly directs operators to the Java or Python verifier. Three-way cross-impl agreement on documented F + G fixtures preserved. No further work required unless future customer signal warrants in-browser RFC 3161 cryptographic verification. |
-| F-16 | RESOLVED | 09.07.1.1 — D47.1c (`CarveRuntime.emitLifecycle` + `CarveAnnotationRegistrar` emits `producer.registered` once per producer-id, `onde-sdk-java-pro@4bf10f3`); D47.2c (`ConsumerDispatcher.halted` AtomicBoolean + composed registrar reporter emits `consumer.error` AND halts the dispatcher on first handler exception, `onde-sdk-java-pro@855df70`); D47.4c (`CarveRuntime.shutdown()` + `AutoCloseable` emits `producer.suspended` per registered producer-id wrapped in the LifecycleEvent envelope, `onde-sdk-java-pro@deb16c8`; Spring `OndeRuntimeShutdownLifecycle` `SmartLifecycle`+`DisposableBean` wires Spring shutdown to the runtime, `onde-sdk-java-pro-spring-boot-starter@957586b`); D47.5c (spec §6.2 prose at lines 1056-1059 verified accurate post-fix; Appendix B D47 row extended with closure note, `onde@9e63e71`). Five previously-`@Disabled` integration tests in the starter re-enabled and pass green (`onde-sdk-java-pro-spring-boot-starter@b25668b`). All four closures logged in `SPEC_DECISIONS.md` (`onde@ab18d58`). Audit corrigendum recorded in `onde/docs/audit/0.1.0-readiness.md` (`onde@a509dd0`). No spec version bump (wiring-fixes inside the existing D47 surface). |
-| F-17 | RESOLVED | 09.07.1.2 — `DefaultStoreChainHeadProvider`, `HttpStoreTsaClient`, and `DefaultStoreAnchorEmitter` shipped in `onde-store/store-server/anchor` and wired into `OndeNodeServer.start(...)`. `OndeNodeServerConfig.Builder` now defaults `timeAnchoring` to enabled with FreeTSA primary + DigiCert fallback at 24h cadence (D50.8). New `ProducerContext.writeLifecycleEvent(payload, schemaHash)` API exposes the lifecycle-emission path without breaking the by-reference codepath. Integration test `ServerAnchorIntegrationTest` exercises the full HTTP → DER → emitter → chain path through an in-process `MockTsaServer` (BC TSP behind JDK `HttpServer` on 127.0.0.1) and asserts the resulting chain leaf payload byte-equals `ExternalTimeAnchorCodec.encode(...)` for the same inputs. Operator-facing stderr notice fires on bundled defaults and stays silent under customer-configured TSAs (D50.10). New D50.7-D50.12 logged in spec Appendix D. Phase 9 broader-codec re-audit surfaced new finding F-18 (AggregationPartialCodec — same anti-pattern, deferred). |
-| F-18 | RESOLVED | 09.07.1.3 — `PartialAggregationEmitter` SPI + `DefaultPartialAggregationEmitter` production impl + `AggregationProducerProcessor.Builder.partialEmitter(...)` wiring landed in `onde-sdk-java-pro` (`onde-sdk-java-pro@40ece30`). The processor now fires `emitPartial(...)` after every persisted checkpoint on the live path AND once per replay during `recover()` with the deterministic last folded input hash (`PartialState.foldedInputHashes()`, in-memory accessor — on-disk format version stays at 1 per D44.5). The default emitter routes through `CarveRuntime.emitLifecycle(...)` — the same seam D47.1c shipped for F-16. Two ordering rules locked: D44.8 checkpoint-then-emit (emit failures log/meter and continue; checkpoint is durable source of truth); D44.9 restart-replay byte-determinism on the `AggregationPartial` proto payload. `Builder.partialEmitter(...)` defaults to `noop()` so existing call sites and 153 pre-existing SDK tests stay green. Four new tests in `AggregationPartialEmissionTest` (`onde-sdk-java-pro@f1fe677`) — checkpoint cardinality (3 inputs → 3 emissions), completion ordering, replay byte-identity, and synchronous checkpoint-then-emit observability — all green. `PartialAggregationStore` class doc updated for the two-codec architecture (`onde-sdk-java-pro@ee6a1cc`). D44.8 + D44.9 logged in `SPEC_DECISIONS.md` (`onde@028c5dd`) and absorbed into spec Appendix D (`onde@832635d`). Phase 6 broader-codec re-audit confirmed every lifecycle codec in `onde-protocol` now has at least one production caller — no new F-19 finding. |
+| F-16 | RESOLVED | 09.07.1.1 — D47.1c (`CarveRuntime.emitLifecycle` + `CarveAnnotationRegistrar` emits `producer.registered` once per producer-id, `carvetrace-sdk-java-pro@4bf10f3`); D47.2c (`ConsumerDispatcher.halted` AtomicBoolean + composed registrar reporter emits `consumer.error` AND halts the dispatcher on first handler exception, `carvetrace-sdk-java-pro@855df70`); D47.4c (`CarveRuntime.shutdown()` + `AutoCloseable` emits `producer.suspended` per registered producer-id wrapped in the LifecycleEvent envelope, `carvetrace-sdk-java-pro@deb16c8`; Spring `CarvetraceRuntimeShutdownLifecycle` `SmartLifecycle`+`DisposableBean` wires Spring shutdown to the runtime, `carvetrace-sdk-java-pro-spring-boot-starter@957586b`); D47.5c (spec §6.2 prose at lines 1056-1059 verified accurate post-fix; Appendix B D47 row extended with closure note, `carvetrace@9e63e71`). Five previously-`@Disabled` integration tests in the starter re-enabled and pass green (`carvetrace-sdk-java-pro-spring-boot-starter@b25668b`). All four closures logged in `SPEC_DECISIONS.md` (`carvetrace@ab18d58`). Audit corrigendum recorded in `carvetrace/docs/audit/0.1.0-readiness.md` (`carvetrace@a509dd0`). No spec version bump (wiring-fixes inside the existing D47 surface). |
+| F-17 | RESOLVED | 09.07.1.2 — `DefaultStoreChainHeadProvider`, `HttpStoreTsaClient`, and `DefaultStoreAnchorEmitter` shipped in `carvetrace-store/store-server/anchor` and wired into `CarvetraceNodeServer.start(...)`. `CarvetraceNodeServerConfig.Builder` now defaults `timeAnchoring` to enabled with FreeTSA primary + DigiCert fallback at 24h cadence (D50.8). New `ProducerContext.writeLifecycleEvent(payload, schemaHash)` API exposes the lifecycle-emission path without breaking the by-reference codepath. Integration test `ServerAnchorIntegrationTest` exercises the full HTTP → DER → emitter → chain path through an in-process `MockTsaServer` (BC TSP behind JDK `HttpServer` on 127.0.0.1) and asserts the resulting chain leaf payload byte-equals `ExternalTimeAnchorCodec.encode(...)` for the same inputs. Operator-facing stderr notice fires on bundled defaults and stays silent under customer-configured TSAs (D50.10). New D50.7-D50.12 logged in spec Appendix D. Phase 9 broader-codec re-audit surfaced new finding F-18 (AggregationPartialCodec — same anti-pattern, deferred). |
+| F-18 | RESOLVED | 09.07.1.3 — `PartialAggregationEmitter` SPI + `DefaultPartialAggregationEmitter` production impl + `AggregationProducerProcessor.Builder.partialEmitter(...)` wiring landed in `carvetrace-sdk-java-pro` (`carvetrace-sdk-java-pro@40ece30`). The processor now fires `emitPartial(...)` after every persisted checkpoint on the live path AND once per replay during `recover()` with the deterministic last folded input hash (`PartialState.foldedInputHashes()`, in-memory accessor — on-disk format version stays at 1 per D44.5). The default emitter routes through `CarveRuntime.emitLifecycle(...)` — the same seam D47.1c shipped for F-16. Two ordering rules locked: D44.8 checkpoint-then-emit (emit failures log/meter and continue; checkpoint is durable source of truth); D44.9 restart-replay byte-determinism on the `AggregationPartial` proto payload. `Builder.partialEmitter(...)` defaults to `noop()` so existing call sites and 153 pre-existing SDK tests stay green. Four new tests in `AggregationPartialEmissionTest` (`carvetrace-sdk-java-pro@f1fe677`) — checkpoint cardinality (3 inputs → 3 emissions), completion ordering, replay byte-identity, and synchronous checkpoint-then-emit observability — all green. `PartialAggregationStore` class doc updated for the two-codec architecture (`carvetrace-sdk-java-pro@ee6a1cc`). D44.8 + D44.9 logged in `SPEC_DECISIONS.md` (`carvetrace@028c5dd`) and absorbed into spec Appendix D (`carvetrace@832635d`). Phase 6 broader-codec re-audit confirmed every lifecycle codec in `carvetrace-protocol` now has at least one production caller — no new F-19 finding. |
 
 ## Audit methodology note (post-09.07.1.1)
 
@@ -838,13 +838,13 @@ alignment audits SHOULD include a Phase 0 reconnaissance step that
 enumerates every encoder method in the lifecycle codecs and confirms
 at least one production call site outside `src/test/**`.
 
-The audit corrigendum in `onde/docs/audit/0.1.0-readiness.md` records
+The audit corrigendum in `carvetrace/docs/audit/0.1.0-readiness.md` records
 this lesson alongside the F-16 closure. The lesson applies to any
 "hook + codec + unit test" pattern in spec text or audit findings,
 not just to the `RuntimeLifecycleCodec` family.
 
 Zero blocking findings open for code-spec alignment. The spec-hygiene
-m1–m5 items closed at the 09.07 alignment audit. M2 (onde-cli delivery
+m1–m5 items closed at the 09.07 alignment audit. M2 (carvetrace-cli delivery
 channel) closed at 09.07.4 with D55 — the channel choice is now an
 architectural answer (three explicit channels with a per-profile
 selection matrix), not a sales-motion deferral. F-14 + F-16 closed at
@@ -865,7 +865,7 @@ through `MockTsaServer`).
   `AggregationProducerProcessor`; D44.8 + D44.9 lock checkpoint-then-emit
   ordering and replay byte-determinism. Spec baseline at v3.0 with D44.8
   + D44.9 absorbed into Appendix D. Phase 6 broader-codec re-audit clean —
-  every lifecycle codec in `onde-protocol` has at least one production
+  every lifecycle codec in `carvetrace-protocol` has at least one production
   caller; no F-19 surfaced.
 * **Zero blocking findings open.** F-7 is explicitly non-blocking with
   documented rationale.
@@ -873,20 +873,20 @@ through `MockTsaServer`).
   fixture corpus (Java + Python + WASM).
 * **WASM verifier scope explicitly framed as marketing-site demo**
   per spec §7.3; authoritative verification routed to Java CLI +
-  Python verifier. Customer-facing articulation in `onde-verify`
+  Python verifier. Customer-facing articulation in `carvetrace-verify`
   README "Cross-implementation compatibility" section.
 * **All 09.11 deviations RESOLVED** (deviations 1, 2, 4 clean from
   09.11; deviation 3 closed by 09.11.0a; deviation 5 closed by
   09.11.1).
 * **SDK-side resilience closed under D54.7** as no-op + forward kit
-  per 09.07.3 architectural reality (no `OndeClient` / gRPC stub
+  per 09.07.3 architectural reality (no `CarvetraceClient` / gRPC stub
   exists; in-process integration via `ProducerContext`). Forward
   kit shipped in `io.carvetrace.sdk.pro.resilience` for customers who
   later wire a remote `EventSink`.
-* **`onde-cli` delivery channel locked** to three explicit channels
+* **`carvetrace-cli` delivery channel locked** to three explicit channels
   per D55 + 09.07.4: container-embedded, standalone signed jar,
   customer-internal Maven.
-* **Audit corrigendum landed** in `onde/docs/audit/0.1.0-readiness.md`
+* **Audit corrigendum landed** in `carvetrace/docs/audit/0.1.0-readiness.md`
   documenting the F-14 → F-16 reconnaissance discovery and the
   methodology lesson for future audits ("codec exists + hook
   exists" is not evidence of "feature shipped" — verify production
@@ -895,10 +895,10 @@ through `MockTsaServer`).
 **Pending operational steps before v0.1.0 launch** (not findings,
 but launch-blocking):
 
-* Push to remotes per `onde/docs/audit/push-checklist.md` (drafted
+* Push to remotes per `carvetrace/docs/audit/push-checklist.md` (drafted
   by 09.07.5 Phase 6; operator runs the checklist as a deliberate
   batch).
-* Spec tag promotion (`v3.0` git tag in onde meta-repo) — gated
+* Spec tag promotion (`v3.0` git tag in carvetrace meta-repo) — gated
   on push completion.
 * 07.01 Sonatype RC1 dry-run + drop + procedure documentation —
   the next prompt in the launch sequence.
@@ -922,24 +922,24 @@ but launch-blocking):
   embedded RocksDB query index with three filter primitives
   (`eventType+time`, `schemaHash+time`, `seq range`), public
   `QueryBuilder`/`QueryResult` API, `IndexEntry` lifecycle event, and the
-  `onde query` CLI subcommand. Closes the v0.1.0 §13.7 "Event query
+  `carvetrace query` CLI subcommand. Closes the v0.1.0 §13.7 "Event query
   index" deferral. 1000-event corpus query correctness verified across
   all primitives.
 - **09.10 (node-to-node mTLS, D46)** — closed 2026-05-08. Shipped
   ECDSA P-256 self-signed X.509 certs per node
   (D46.1), `TrustEstablishmentPolicy` PUBLIC strategy + TOFC default
-  (D46.2), trust-store-as-Onde-log substrate with three new lifecycle
+  (D46.2), trust-store-as-Carvetrace-log substrate with three new lifecycle
   events (D46.3), cert rotation with retire TTL (D46.5), cert
   auto-revoke on expiry (D46.6 — improvement over v2.3 which lacked
   expiry handling), compromise revocation via chain-as-revocation-list
-  (D46.7), `OndeNodeServer.start()` throw-on-tlsEnabled fix (D46.8,
-  resolves F-9). CLI commands `onde rotate-node-key`, `onde trust
-  list-nodes`, `onde trust revoke-node`, `onde cluster join` ship
+  (D46.7), `CarvetraceNodeServer.start()` throw-on-tlsEnabled fix (D46.8,
+  resolves F-9). CLI commands `carvetrace rotate-node-key`, `carvetrace trust
+  list-nodes`, `carvetrace trust revoke-node`, `carvetrace cluster join` ship
   alongside. Closes the v0.1.0 §13.10 "Node-to-node mTLS" deferral.
 - **09.11 (annotation runtime, D47)** — closed 2026-05-08. Shipped
-  the `@OndeProducer` runtime (`ProducerInvoker`,
+  the `@CarvetraceProducer` runtime (`ProducerInvoker`,
   D47.1, distinct from `AggregationProducerProcessor`), the extended
-  `@OndeConsumer` dispatcher (D47.2, with `ConsumerCheckpointer` +
+  `@CarvetraceConsumer` dispatcher (D47.2, with `ConsumerCheckpointer` +
   error reporter for `consumer.error` lifecycle events),
   `ChainHeadStore` + `ConsumerCheckpointer` interfaces in core (D47.3
   cycle-break mirroring D44.4), `CarveAnnotationRegistrar` Spring
@@ -950,18 +950,18 @@ but launch-blocking):
   thin wrapper over `HashComputer`, never a parallel implementation.
 - **09.11.0a (Spring Boot starter, D47.4 revised)** — closed
   2026-05-09. Closes 09.11 deviation 3 by
-  shipping `onde-sdk-java-pro-spring-boot-starter` as a separate
-  sibling repository (`aryamind-tech/onde-sdk-java-pro-spring-boot-starter`,
-  Maven coordinate `io.carvetrace:onde-sdk-java-pro-spring-boot-starter`).
-  Provides `OndeAutoConfiguration` (Spring Boot 3.x
-  `@AutoConfiguration`), `OndeProperties` bound under prefix
-  `onde.*`, `OndeBeanPostProcessor` for auto-discovery of
-  `@OndeProducer` / `@OndeConsumer` / `@CarveAggregationProducer`
-  beans, and `OndeMetricsActuatorEndpoint` exposed at
-  `/actuator/onde` when Spring Boot Actuator is on the classpath.
+  shipping `carvetrace-sdk-java-pro-spring-boot-starter` as a separate
+  sibling repository (`aryamind-tech/carvetrace-sdk-java-pro-spring-boot-starter`,
+  Maven coordinate `io.carvetrace:carvetrace-sdk-java-pro-spring-boot-starter`).
+  Provides `CarvetraceAutoConfiguration` (Spring Boot 3.x
+  `@AutoConfiguration`), `CarvetraceProperties` bound under prefix
+  `carvetrace.*`, `CarvetraceBeanPostProcessor` for auto-discovery of
+  `@CarvetraceProducer` / `@CarvetraceConsumer` / `@CarveAggregationProducer`
+  beans, and `CarvetraceMetricsActuatorEndpoint` exposed at
+  `/actuator/carvetrace` when Spring Boot Actuator is on the classpath.
   Separate-repo placement preserves the dependency hygiene that
   motivated the 09.11 deviation: non-Spring users of
-  `onde-sdk-java-pro` never see Spring transitively. Local-only
+  `carvetrace-sdk-java-pro` never see Spring transitively. Local-only
   commits at the time of writing — initial push of the new repo to
   GitHub is pending. See the new "09.11 deviation 3" RESOLVED entry
   above for the full commit list across the four touched repos.
@@ -975,13 +975,13 @@ but launch-blocking):
   value (hash + producerSeq + hlc) in `cf_heads` while the legacy
   32-byte hash-only path used by `ProducerContext` continues to work
   unchanged. `StoreBackedChainHeadStore` rewired to the triple
-  methods; no changes needed in `onde-sdk-java-core` or
-  `onde-sdk-java-pro`. Local-only commits. See the new "09.11
+  methods; no changes needed in `carvetrace-sdk-java-core` or
+  `carvetrace-sdk-java-pro`. Local-only commits. See the new "09.11
   deviation 5" RESOLVED entry above for the resolution detail.
 - **09.02.1 (WASM cross-impl conformance)** — closed 2026-05-09.
   Shipped the WASM third leg of the cross-impl harness
   (D-CC1..D-CC4). Phase 2 added a Node.js conformance wrapper
-  in `onde-verify-wasm/tests/conformance/conformance.js` that consumes
+  in `carvetrace-verify-wasm/tests/conformance/conformance.js` that consumes
   `wasm-pack build --target nodejs --features wasm` output and asserts
   byte-identical PASS/FAIL against the shared 28-fixture corpus in
   `tests/corpus/{valid,tampered}/`. The Phase-2 first run produced
@@ -990,19 +990,19 @@ but launch-blocking):
   because the WASM verifier predated D43.8 (CTP_SPECIFICATION v1.0.2
   leaf-prefix path encoding). Phase 3 ported the Java leaf-prefix
   logic 1:1 from `CtpVerifier.java:200..266` into
-  `onde-verify-wasm/src/verifier.rs`; conformance is now 28/28. Phase
+  `carvetrace-verify-wasm/src/verifier.rs`; conformance is now 28/28. Phase
   4 added `.github/workflows/wasm-conformance.yml` running the harness
   on every push/PR (additive to the existing
   `cross-impl-harness.yml`). Phase 5 added a customer-facing
   "Cross-implementation compatibility" section to
-  `onde-verify/README.md` per D-CC4. Phase 6 added §7.7 to the spec +
+  `carvetrace-verify/README.md` per D-CC4. Phase 6 added §7.7 to the spec +
   D-CC row in Appendix B + Appendix D entry. Local-only commits per
   operator override (no push). The three-way agreement invariant of
   D-CC1 is now PROVEN against the shared corpus: WASM, Java, and
   Python produce byte-identical PASS/FAIL on every fixture.
 - **09.12 v2 (strategic update / post-five-review synthesis)** — closed
   2026-05-10. Documentation-only consolidation prompt. Touched
-  `onde/docs/STRATEGY_DECISIONS.md` (S1 + S5 rewritten to lock platform
+  `carvetrace/docs/STRATEGY_DECISIONS.md` (S1 + S5 rewritten to lock platform
   identity + commercial positioning per the five-review synthesis;
   predecessor content preserved as S1's acronym-claim reference + S5.1
   preserved license-gradient decision; S12 updated with wedge-vs-platform
@@ -1010,18 +1010,18 @@ but launch-blocking):
   §11 "Five-review synthesis additions" with S20 — wedge-then-platform
   expansion, S21 — institutional-ambiguity strategic compass, S22 —
   language discipline across positioning layers),
-  `onde/docs/SPEC_DECISIONS.md` (D48 cross-reference entry consolidating
+  `carvetrace/docs/SPEC_DECISIONS.md` (D48 cross-reference entry consolidating
   D44–D47 + D49–D52 as the v0.1.0 commercial layer architecture),
-  `onde/docs/onde_technical_spec_v3.0.md` (§13
+  `carvetrace/docs/carvetrace_technical_spec_v3.0.md` (§13
   cleanup removing shipped §13.7 / §13.9 / §13.10 entries, rewriting
-  §13.1 Onde Connect with explicit v0.2.0 commitment, reframing §13.2
-  Onde Contracts as cryptographic evidence for algorithmic decisions,
+  §13.1 Carvetrace Connect with explicit v0.2.0 commitment, reframing §13.2
+  Carvetrace Contracts as cryptographic evidence for algorithmic decisions,
   adding §13.12 privacy / selective disclosure and §13.13 anomaly
   detection module deferred entries; Appendix B D48 row added; Appendix D
   consolidated to a chronological decision-history table covering
   D43–D52 + D-CC + D48 plus strategic positioning lock; OWP cross-ref
   in §4.1 reflects the current `CTP_SPECIFICATION.md` version),
-  `onde-verify-python/findings.md` (M1 RESOLVED reaffirmed; M2 surfaced
+  `carvetrace-verify-python/findings.md` (M1 RESOLVED reaffirmed; M2 surfaced
   for 09.07; M3 RESOLVED reaffirmed; spec hygiene m1–m5 surfaced for
   09.07; this closure entry). CTP_SPECIFICATION already carries
   multi-party + anchor verification step from 09.13 / 09.14; no
@@ -1040,24 +1040,24 @@ but launch-blocking):
 **Resolution status:** RESOLVED in two steps.
 
 - **Witness-side scope (Phases 1, 3, 4, 5, 6, 7 of prompt 09.05): RESOLVED 2026-05-09.**
-  Implemented in `onde-witness` via the `io.carvetrace.witness.core.resilience` package
+  Implemented in `carvetrace-witness` via the `io.carvetrace.witness.core.resilience` package
   (decorators `ResilientEventSource` + `ResilientProofWriter`, `ResilienceConfig` record,
   `WitnessMetrics` SPI with `MicrometerWitnessMetrics` impl, `RetryableClassifier`).
-  D54 added to `onde/docs/SPEC_DECISIONS.md` capturing pattern selection,
+  D54 added to `carvetrace/docs/SPEC_DECISIONS.md` capturing pattern selection,
   configuration surface, and metrics catalogue.
 
-- **SDK-side scope (Phase 2 of prompt 09.05 — gRPC client wrapping in `onde-sdk-java`):
+- **SDK-side scope (Phase 2 of prompt 09.05 — gRPC client wrapping in `carvetrace-sdk-java`):
   CLOSED 2026-05-09 under D54.7 as a no-op + forward kit (prompt 09.07.3).** Phase 0
-  reconnaissance disproved the prompt's central assumption: there is no `OndeClient`, no
+  reconnaissance disproved the prompt's central assumption: there is no `CarvetraceClient`, no
   `*Stub*`, no `ManagedChannel`, no `io.grpc` import, and no Resilience4j dependency in
-  either `onde-sdk-java` or `onde-sdk-java-pro`. Integration with `onde-store` is in-process
+  either `carvetrace-sdk-java` or `carvetrace-sdk-java-pro`. Integration with `carvetrace-store` is in-process
   via `io.carvetrace.store.producer.ProducerContext` (the pro module's `EventProducer.wrap(...)`
   takes a `ProducerContext` directly); chain heads persist via the embedded RocksDB
   `EmbeddedChainHeadStore`. The SDK does NOT perform network I/O in v0.1.0, so there is no
   transient-failure surface to harden.
 
   Per the 09.07.3 prompt's "Critical honesty rule," the closure ships as a documented no-op
-  rather than a fabricated `OndeClient`. A small forward-compatible kit lands under
+  rather than a fabricated `CarvetraceClient`. A small forward-compatible kit lands under
   `io.carvetrace.sdk.pro.resilience` for customers who later wire a remote `EventSink` (gRPC,
   HTTP, Kafka, …):
 
@@ -1075,9 +1075,9 @@ but launch-blocking):
 
   `CarveMetrics` (D47.6) gains `recordSinkRetry` / `recordSinkTimeout` /
   `recordSinkCircuitBreakerTransition` (D54.9). The Spring Boot starter's Micrometer wrapper
-  re-exposes these as `onde_sdk_grpc_retries_total{sink_id=…,outcome=…}` /
-  `onde_sdk_grpc_circuit_breaker_state{sink_id=…,state=…}` /
-  `onde_sdk_grpc_timeouts_total{sink_id=…}` — matching the original prompt 09.05 metric-name
+  re-exposes these as `carvetrace_sdk_grpc_retries_total{sink_id=…,outcome=…}` /
+  `carvetrace_sdk_grpc_circuit_breaker_state{sink_id=…,state=…}` /
+  `carvetrace_sdk_grpc_timeouts_total{sink_id=…}` — matching the original prompt 09.05 metric-name
   surface.
 
   No spec version bump: wire format unchanged, default in-process integration path
@@ -1089,17 +1089,17 @@ but launch-blocking):
 
 **Closing commits (09.07.3, all local-only per operator override; no push):**
 
-- `onde` `8472b1a` docs(spec): D54.7-D54.9 close D54.5 SDK-side resilience as no-op + forward kit (09.07.3)
-- `onde-sdk-java-pro` `ac0caec` feat(resilience): DefaultGrpcResilienceConfig + RetryableSinkClassifier (D54.5/D54.7/D54.8, 09.07.3)
-- `onde-sdk-java-pro` `f0efc77` feat(resilience): ResilientEventSink decorator + CarveMetrics sink counters (D54.5/D54.7/D54.9, 09.07.3)
-- `onde-sdk-java-pro` `69cb12b` test(resilience): unit tests for kit (classifier, config, decorator) (D54.5/D54.7, 09.07.3)
-- `onde-sdk-java-pro` `47c5acd` docs(execution-notes): document 09.07.3 F-13 SDK-side closure as no-op + forward kit
-- `onde` `375ea75` docs(spec): reflect D54.7-D54.9 SDK-side closure + add D54 Appendix B row (09.07.3)
+- `carvetrace` `8472b1a` docs(spec): D54.7-D54.9 close D54.5 SDK-side resilience as no-op + forward kit (09.07.3)
+- `carvetrace-sdk-java-pro` `ac0caec` feat(resilience): DefaultGrpcResilienceConfig + RetryableSinkClassifier (D54.5/D54.7/D54.8, 09.07.3)
+- `carvetrace-sdk-java-pro` `f0efc77` feat(resilience): ResilientEventSink decorator + CarveMetrics sink counters (D54.5/D54.7/D54.9, 09.07.3)
+- `carvetrace-sdk-java-pro` `69cb12b` test(resilience): unit tests for kit (classifier, config, decorator) (D54.5/D54.7, 09.07.3)
+- `carvetrace-sdk-java-pro` `47c5acd` docs(execution-notes): document 09.07.3 F-13 SDK-side closure as no-op + forward kit
+- `carvetrace` `375ea75` docs(spec): reflect D54.7-D54.9 SDK-side closure + add D54 Appendix B row (09.07.3)
 
-**Cross-reference:** `onde/docs/SPEC_DECISIONS.md` D54.7 (closure rationale + forward-kit
+**Cross-reference:** `carvetrace/docs/SPEC_DECISIONS.md` D54.7 (closure rationale + forward-kit
 description), D54.8 (SDK retryability matrix with conservative unknown default), D54.9
-(`CarveMetrics` resilience surface); `onde-sdk-java-pro/EXECUTION_NOTES.md` (operator-facing
-deviation note); `onde-witness/EXECUTION_NOTES.md` (original 09.05 narrowing rationale).
+(`CarveMetrics` resilience surface); `carvetrace-sdk-java-pro/EXECUTION_NOTES.md` (operator-facing
+deviation note); `carvetrace-witness/EXECUTION_NOTES.md` (original 09.05 narrowing rationale).
 
 
 ---
@@ -1114,20 +1114,20 @@ spec conformance hunt + Task 5 test coverage gap analysis).
 **Surface:**
 
 * `RuntimeLifecycleCodec.encodeRegistered(...)` and `encodeError(...)` exist
-  in `onde-protocol` with full unit tests
-  (`onde-protocol/src/test/java/io/onde/protocol/lifecycle/RuntimeLifecycleCodecTest.java`).
-* `ConsumerDispatcher.withErrorReporter(BiConsumer<OndeEvent, Throwable>)`
+  in `carvetrace-protocol` with full unit tests
+  (`carvetrace-protocol/src/test/java/io/carvetrace/protocol/lifecycle/RuntimeLifecycleCodecTest.java`).
+* `ConsumerDispatcher.withErrorReporter(BiConsumer<CarvetraceEvent, Throwable>)`
   exposes the integration hook for `consumer.error` emission per D47.2.
 * `CarveAnnotationRegistrar` performs the equivalent registration step for
   `producer.registered` at registrar time per D47.
 
 **Gap:** No end-to-end test in the open-layer modules
-(`onde-sdk-java-pro`) exercises the full path from a thrown handler
+(`carvetrace-sdk-java-pro`) exercises the full path from a thrown handler
 exception through the wired error reporter to a chain-emitted
 `consumer.error` event, and likewise for `producer.registered` at
 registrar time. The wiring is intentional per the cycle-break design
 (D47.3): the in-tree pro module exposes the seam; the Spring Boot
-starter (`onde-sdk-java-pro-spring-boot-starter`, D47.4) provides the
+starter (`carvetrace-sdk-java-pro-spring-boot-starter`, D47.4) provides the
 default end-to-end wiring; customer code performs the chain emission.
 
 **Impact:** No customer-visible correctness gap — the codec is unit-tested,
@@ -1137,7 +1137,7 @@ until the Spring Boot starter integration tests run.
 
 **Resolution path (deferred to post-0.1.0):**
 
-1. Add an integration test in `onde-sdk-java-pro-spring-boot-starter` that
+1. Add an integration test in `carvetrace-sdk-java-pro-spring-boot-starter` that
    wires `ConsumerDispatcher.withErrorReporter` to a chain emitter and
    verifies a `consumer.error` event lands on the lifecycle chain.
 2. Add an integration test verifying `producer.registered` emission at
@@ -1145,7 +1145,7 @@ until the Spring Boot starter integration tests run.
 
 **Status:** RESOLVED (test scaffolding) — closing reference: prompt
 09.07.1 (2026-05-09). Test infrastructure landed in
-`onde-sdk-java-pro-spring-boot-starter` at commits `c585734`
+`carvetrace-sdk-java-pro-spring-boot-starter` at commits `c585734`
 (LifecycleEventCapture), `d87c4b4` (ProducerRegisteredIntegrationTest),
 `80fb1df` (ConsumerErrorIntegrationTest), `fe91ef2` (component-scan
 scope fix). Two green smoke tests verify the wiring v0.1.0 actually
@@ -1179,7 +1179,7 @@ closure (Spring Boot integration test scaffolding).
   added. No production code path calls
   `RuntimeLifecycleCodec.encodeError(...)`.
 * `CarveAnnotationRegistrar.register(...)` discovers and counts
-  `@OndeProducer`-annotated methods but never calls
+  `@CarvetraceProducer`-annotated methods but never calls
   `RuntimeLifecycleCodec.encodeRegistered(...)` either; no
   `producer.registered` event is emitted at registrar bootstrap.
 * `CarveRuntime` exposes no `shutdown()` method, no `@PreDestroy`, no
@@ -1193,18 +1193,18 @@ closure (Spring Boot integration test scaffolding).
   consumer should halt; v0.1.0 does not.
 
 **Spec inaccuracy (§6.2):** Lines 1041-1043 of
-`docs/onde_technical_spec_v3.0.md` describe the dispatcher as wiring
+`docs/carvetrace_technical_spec_v3.0.md` describe the dispatcher as wiring
 "an error reporter that emits `consumer.error` lifecycle events when
 the developer's method throws (Phase 7 of 09.11; payload schema in
-`onde-protocol`)". The codec ships and the schema lives in
-`onde-protocol`, but no production code emits the event. Phase 5 of
+`carvetrace-protocol`)". The codec ships and the schema lives in
+`carvetrace-protocol`, but no production code emits the event. Phase 5 of
 prompt 09.07.1 surfaces this in spec prose; the §6.2 fix lands as
 part of the F-16 follow-up rather than as a one-line audit edit so
 the spec change can ride alongside the wiring change.
 
 **Impact:** No customer-visible correctness gap at v0.1.0 — no
 external customer subscribes to the runtime lifecycle log; metric
-counters surface consumer errors via the `/actuator/onde` endpoint;
+counters surface consumer errors via the `/actuator/carvetrace` endpoint;
 the data chain itself is unaffected. Risk surfaces if a future
 release advertises the lifecycle log as a programmatic surface
 without first wiring the emitters.
@@ -1253,7 +1253,7 @@ traversal of §7.3 + Task 9 cross-impl harness regression).
   corpus (28 fixtures, all agreed Java/Python/WASM).
 
 **Gap:** The skip set is documented in fixture metadata and in
-`onde-verify-wasm` README, but is not surfaced in v3.0 §7.3 or §7.7 prose.
+`carvetrace-verify-wasm` README, but is not surfaced in v3.0 §7.3 or §7.7 prose.
 A reader of the spec might infer full coverage; the skip set must be
 explicit in the public spec for that reader to know the scope.
 
@@ -1265,7 +1265,7 @@ explicit in the public spec for that reader to know the scope.
 
 **Status:** RESOLVED-PARTIAL (prompt 09.07.2, 2026-05-09).
 
-**Resolution.** D-WASM-1 + D-WASM-2 shipped in `onde-verify-wasm`:
+**Resolution.** D-WASM-1 + D-WASM-2 shipped in `carvetrace-verify-wasm`:
 
 * `src/canonical.rs` — D49 multi-party canonical preimage, byte-for-byte
   port of the Java + Python references. Vectors C, D, E from
@@ -1363,7 +1363,7 @@ demand for full in-browser RFC 3161 verification, but it is no longer
 a deferred-follow-up the audit must track. F-15-PARTIAL is reframed
 as RESOLVED under the WASM-as-demo scope — no further work required
 unless future customer signal warrants it. See §7.3 of the spec
-(prompt 09.07.5) for the verifier-roles statement and `onde-verify`
+(prompt 09.07.5) for the verifier-roles statement and `carvetrace-verify`
 README "Cross-implementation compatibility" for the customer-facing
 articulation.
 
@@ -1372,7 +1372,7 @@ articulation.
 ## F-17 — D50 anchor SPI exists without production wire-up (RESOLVED 2026-05-10 via 09.07.1.2)
 
 **Resolution.** Production wire-up shipped as D50.7 — D50.12 (prompt
-09.07.1.2). `OndeNodeServer.start(...)` now constructs the
+09.07.1.2). `CarvetraceNodeServer.start(...)` now constructs the
 `StoreTimeAnchorScheduler` automatically via three new production
 implementations of the existing SPIs:
 
@@ -1380,14 +1380,14 @@ implementations of the existing SPIs:
   hosted `ProducerContext`, returning `null` for `EventHash.GENESIS`
   so empty chains are skipped.
 * `HttpStoreTsaClient` — JDK-only `HttpURLConnection` POST of the
-  RFC 3161 `TimeStampReq` (mirrors `onde-witness-core`'s
+  RFC 3161 `TimeStampReq` (mirrors `carvetrace-witness-core`'s
   `HttpTsaClient` byte-for-byte; no cross-module dep).
 * `DefaultStoreAnchorEmitter` — invokes
   `ExternalTimeAnchorCodec.encode(...)` to produce the canonical
   payload bytes, then appends via the new
   `ProducerContext.writeLifecycleEvent(payload, schemaHash)` API.
 
-`OndeNodeServerConfig.Builder` defaults `timeAnchoring` to
+`CarvetraceNodeServerConfig.Builder` defaults `timeAnchoring` to
 `defaultBundledTimeAnchoring()` — anchoring **enabled by default**
 with FreeTSA primary + DigiCert fallback at 24h cadence (D50.8).
 Operators dial cadence, swap the TSA list, or disable anchoring via
@@ -1406,7 +1406,7 @@ any real TSA endpoint (D50.9 — hard rule).
 
 D50.7-D50.12 absorbed into spec Appendix D. The Phase 9
 broader-codec re-audit run as part of this prompt confirmed every
-other lifecycle codec in `onde-protocol` already has a production
+other lifecycle codec in `carvetrace-protocol` already has a production
 caller EXCEPT `AggregationPartialCodec` — logged as new finding F-18.
 
 ---
@@ -1421,26 +1421,26 @@ write path and verifier path are correct independent of this gap).
 09.07.1.2 (the F-17 closure prompt).
 
 **The gap.** `io.carvetrace.protocol.lifecycle.AggregationPartialCodec`
-(`onde-protocol`) defines `encode(...)` / `tryDecode(...)` for the
+(`carvetrace-protocol`) defines `encode(...)` / `tryDecode(...)` for the
 `AggregationPartial` lifecycle event, registered under
 `LifecycleSchemaHashes.AGGREGATION_PARTIAL`. The codec, the schema
 hash, and the verifier-side decoder are all production-grade.
 However, `grep -rn 'AggregationPartialCodec' src/main` across all
-production modules in the Onde meta-repo returns ZERO matches:
+production modules in the Carvetrace meta-repo returns ZERO matches:
 
 ```
 $ grep -rln --include='*.java' 'AggregationPartialCodec' \
-    onde-protocol/src/main onde-store/store-server/src/main \
-    onde-witness/witness-{core,server}/src/main \
-    onde-cli/src/main onde-verify/src/main \
-    onde-sdk-java*/src/main
-onde-protocol/src/main/java/io/onde/protocol/lifecycle/AggregationPartialCodec.java
-onde-protocol/src/main/java/io/onde/protocol/lifecycle/ExternalTimeAnchorCodec.java   # doc cross-ref only
+    carvetrace-protocol/src/main carvetrace-store/store-server/src/main \
+    carvetrace-witness/witness-{core,server}/src/main \
+    carvetrace-cli/src/main carvetrace-verify/src/main \
+    carvetrace-sdk-java*/src/main
+carvetrace-protocol/src/main/java/io/carvetrace/protocol/lifecycle/AggregationPartialCodec.java
+carvetrace-protocol/src/main/java/io/carvetrace/protocol/lifecycle/ExternalTimeAnchorCodec.java   # doc cross-ref only
 ```
 
 The closest candidate caller is
 `io.carvetrace.sdk.pro.aggregation.PartialAggregationStore` in
-`onde-sdk-java-pro`, which manages aggregation-partial checkpoint
+`carvetrace-sdk-java-pro`, which manages aggregation-partial checkpoint
 state. It currently uses an internal `CarveEventCodec`-based encoding
 for that state ("the encoded form matches what the rest of the
 runtime emits — no parallel codec to maintain") rather than emitting
@@ -1474,7 +1474,7 @@ intended.
 **Closure (2026-05-10, prompt 09.07.1.3).** Closed by the
 `PartialAggregationEmitter` SPI + `DefaultPartialAggregationEmitter`
 production impl + `AggregationProducerProcessor.Builder.partialEmitter(...)`
-wire-up landed in `onde-sdk-java-pro@40ece30`. The processor fires
+wire-up landed in `carvetrace-sdk-java-pro@40ece30`. The processor fires
 `emitPartial(...)` after every persisted checkpoint (live path) and
 once per replay during `recover()` with the deterministic last folded
 input hash from `PartialState.foldedInputHashes()` (D44.9
@@ -1488,14 +1488,14 @@ observation); D44.9 restart-replay byte-determinism on the
 `AggregationPartial` proto payload. The on-disk RocksDB checkpoint
 format from D44.5 is unchanged at format version 1 — the new
 `foldedInputHashes()` accessor is in-memory derived from the already-
-encoded full `OndeEvent` per slot.
+encoded full `CarvetraceEvent` per slot.
 
 `Builder.partialEmitter(...)` defaults to `PartialAggregationEmitter.noop()`
 so existing call sites (the `AggregationProducerProcessorTest` setup
 from 09.08 / 09.11) keep their behaviour without passing an emitter.
 
 Validation: four new tests in `AggregationPartialEmissionTest`
-(`onde-sdk-java-pro@f1fe677`) cover the four contracts —
+(`carvetrace-sdk-java-pro@f1fe677`) cover the four contracts —
 `emitsAggregationPartialAfterEachCheckpoint` (3 inputs → 3 emissions),
 `emitsFinalAggregatedEventAfterCompletion`,
 `duplicateEmissionAfterRestartIsByteIdentical` (D44.9), and
@@ -1503,12 +1503,12 @@ Validation: four new tests in `AggregationPartialEmissionTest`
 pro tests stay green; F-16 and F-17 wiring intact.
 
 `PartialAggregationStore` class doc updated for the two-codec
-architecture (`onde-sdk-java-pro@ee6a1cc`). D44.8 + D44.9 absorbed
-into spec Appendix D (`onde@832635d`) and logged in `SPEC_DECISIONS.md`
-(`onde@028c5dd`).
+architecture (`carvetrace-sdk-java-pro@ee6a1cc`). D44.8 + D44.9 absorbed
+into spec Appendix D (`carvetrace@832635d`) and logged in `SPEC_DECISIONS.md`
+(`carvetrace@028c5dd`).
 
 **Phase 6 broader-codec re-audit (run as part of this closure).**
-Every lifecycle codec in `onde-protocol` now has at least one
+Every lifecycle codec in `carvetrace-protocol` now has at least one
 production caller across the SDK / Witness / Store / CLI dependency
 tree. No new F-19 finding — the F-17 / F-18 anti-pattern queue is
 empty.
@@ -1516,20 +1516,20 @@ empty.
 ## F-19 — `Pkcs11EventSigner.privateKey()` visibility blocks starter PKCS#11 wiring (2026-05-09)
 
 Surfaced during prompt 02 (07.06 SDK split verification) `mvn clean
-install` of `onde-sdk-java-pro-spring-boot-starter`. The starter's
-`OndeAutoConfiguration#loadPkcs11Key` (introduced by
-`onde-sdk-java-pro-spring-boot-starter@96cb877`, prompt 09.16
+install` of `carvetrace-sdk-java-pro-spring-boot-starter`. The starter's
+`CarvetraceAutoConfiguration#loadPkcs11Key` (introduced by
+`carvetrace-sdk-java-pro-spring-boot-starter@96cb877`, prompt 09.16
 Phase 6) calls `signer.privateKey()` from
 `io.carvetrace.sdk.pro.spring` to compose a `ProducerKeyMaterial` record
 that carries the `PrivateKey` into the `EventSigner` bean factory.
 `Pkcs11EventSigner.privateKey()` (in
-`io.carvetrace.sdk.pkcs11`, `onde-sdk-java`) is package-private — its
+`io.carvetrace.sdk.pkcs11`, `carvetrace-sdk-java`) is package-private — its
 javadoc explicitly scopes it to `Pkcs11KeyGenerator`. Result: the
-starter fails to compile against a clean `onde-sdk-java-core`
+starter fails to compile against a clean `carvetrace-sdk-java-core`
 working tree.
 
 ```
-OndeAutoConfiguration.java:[265,50] privateKey() is not public in
+CarvetraceAutoConfiguration.java:[265,50] privateKey() is not public in
 io.carvetrace.sdk.pkcs11.Pkcs11EventSigner; cannot be accessed from outside
 package
 ```
@@ -1553,16 +1553,16 @@ today).
 Resolution deferred. Prompt 02 verification leaves the SDK and
 starter exactly as they are; the starter build failure is the
 explicit signal that the visibility decision must land before
-07.01 Maven Central setup ships `onde-sdk-java-core 0.1.0` with a
+07.01 Maven Central setup ships `carvetrace-sdk-java-core 0.1.0` with a
 public-API contract that the starter then has to match.
 
 **RESOLVED 2026-05-11 via widening, ACCEPTED 2026-05-11 by operator**
 (LAUNCH.01 v2 Phase 1).
 
 `Pkcs11EventSigner.privateKey()` widened from package-private to
-public at `onde-sdk-java@cbba966`. Operator decision (recorded in
+public at `carvetrace-sdk-java@cbba966`. Operator decision (recorded in
 LAUNCH.01 Phase 1): **ACCEPT**. Rationale: Spring starter
-`OndeAutoConfiguration` line 265 is a real production caller; the
+`CarvetraceAutoConfiguration` line 265 is a real production caller; the
 security invariant (HSM holds key material; method returns handle
 reference only) is preserved — the SunPKCS11 `PrivateKey` instance
 is a handle, not the underlying key material, regardless of how the
@@ -1580,20 +1580,20 @@ real maintenance burden.
 
 * All audit findings RESOLVED except F-7 (deferred per D43.4)
 * **151 commits pushed across 11 repos** in dependency order:
-  - onde-protocol (foundation, 7 commits)
-  - onde-verify (depends on protocol, 13 commits)
-  - onde-sdk-java (depends on protocol, 6 commits)
-  - onde-store (depends on protocol + verify + sdk-java, 17 commits)
-  - onde-sdk-java-pro (depends on protocol + verify + sdk-java + store, 15 commits)
-  - onde-sdk-java-pro-spring-boot-starter (terminal consumer, 1 commit)
-  - onde-cli (terminal consumer, 7 commits)
-  - onde-witness (terminal consumer, 12 commits)
-  - onde-verify-python (terminal, 20 commits)
-  - onde-verify-wasm (terminal, on `master` branch, 7 commits)
-  - onde meta-repo (last, 46 commits)
+  - carvetrace-protocol (foundation, 7 commits)
+  - carvetrace-verify (depends on protocol, 13 commits)
+  - carvetrace-sdk-java (depends on protocol, 6 commits)
+  - carvetrace-store (depends on protocol + verify + sdk-java, 17 commits)
+  - carvetrace-sdk-java-pro (depends on protocol + verify + sdk-java + store, 15 commits)
+  - carvetrace-sdk-java-pro-spring-boot-starter (terminal consumer, 1 commit)
+  - carvetrace-cli (terminal consumer, 7 commits)
+  - carvetrace-witness (terminal consumer, 12 commits)
+  - carvetrace-verify-python (terminal, 20 commits)
+  - carvetrace-verify-wasm (terminal, on `master` branch, 7 commits)
+  - carvetrace meta-repo (last, 46 commits)
 * GitHub Packages snapshot repository configured for **5 publishing
-  repos** (onde-protocol, onde-sdk-java, onde-store, onde-sdk-java-pro,
-  onde-verify) plus `<repositories>` entries on every consumer pom
+  repos** (carvetrace-protocol, carvetrace-sdk-java, carvetrace-store, carvetrace-sdk-java-pro,
+  carvetrace-verify) plus `<repositories>` entries on every consumer pom
 * CI green verification: **deferred to operator** (the dev environment
   for this push had no `gh` auth; per-repo CI runs must be confirmed
   via the GitHub web UI before Stage B begins). Push itself succeeded
@@ -1614,7 +1614,7 @@ GA release.
 **Severity:** Low (harness only; no production-code impact)
 **Discovered while:** running E2E scenario 01 the first time
 **Surface:** the `total_event_count` helper in
-`onde/docs/test-plans/e2e/lib/common.sh` was matching the awk pattern
+`carvetrace/docs/test-plans/e2e/lib/common.sh` was matching the awk pattern
 `/^Events:/` against verify CLI output. The actual format prints
 `Events covered: N`, so the helper reported `0` and scenario 01 failed
 the "events_verified == event_count" assertion despite the verify CLI
@@ -1625,7 +1625,7 @@ the harness; verify CLI output format is the canonical one — the
 harness is now consistent with it.
 **Tests:** scenarios 01 / 02 / 04 all consume the helper and now sum
 correctly to their expected event counts.
-**Commit:** see `onde@<LAUNCH.05 commit>`.
+**Commit:** see `carvetrace@<LAUNCH.05 commit>`.
 
 ---
 
@@ -1655,10 +1655,10 @@ exercise the Store-side path, which already exists.
 `02-multi-anchor-store-side` (renamed from `02-multi-day-hlc-range`,
 git history preserved via `git mv`). Backed by a new integration
 test
-`onde-store/store-server/src/test/java/io/onde/store/anchor/AnchorRuntimeE2ETest.java`
+`carvetrace-store/store-server/src/test/java/io/carvetrace/store/anchor/AnchorRuntimeE2ETest.java`
 that:
 
-- boots a real `OndeNodeServer` with `StoreTimeAnchoringConfig`
+- boots a real `CarvetraceNodeServer` with `StoreTimeAnchoringConfig`
   configured at a 3s cadence pointed at `MockTsaServer` (127.0.0.1
   BC-TSP HTTP endpoint, no real-network call);
 - writes 10 initial data events to seed the chain, then interleaves
@@ -1708,14 +1708,14 @@ correctness in pipeline shape)
 **Initial disposition (replaced same day after operator pushback):**
 scenario 03 was reduced to invoking the existing
 `AggregationPartialEmissionTest` — a unit-level F-18 closure test
-that synthesises `OndeEvent` objects directly rather than exercising
+that synthesises `CarvetraceEvent` objects directly rather than exercising
 real upstream producer chains. That was a re-run of F-18's unit
 invariants, not a pipeline exercise.
 
 **Correction (LAUNCH.05 second pass):** the deferral was over-scoped.
 The "runnable aggregator container" framing conflated two things:
 
-1. Building a Kafka-roundtrip `onde-aggregator-cli` Docker image
+1. Building a Kafka-roundtrip `carvetrace-aggregator-cli` Docker image
    (genuinely 3–6 hours; matches v0.1.x customer-driven scope).
 2. Exercising `AggregationProducerProcessor` end-to-end with real
    upstream `EventProducer.send()` writes (bounded ≤2 hours).
@@ -1724,11 +1724,11 @@ The "runnable aggregator container" framing conflated two things:
 scenario actually needed.
 
 **Resolution:** added
-`onde-sdk-java-pro/src/test/java/io/onde/sdk/pro/aggregation/AggregationRuntimeE2ETest.java`
+`carvetrace-sdk-java-pro/src/test/java/io/carvetrace/sdk/pro/aggregation/AggregationRuntimeE2ETest.java`
 — a real aggregator runtime harness:
 
 - Two upstream `EventProducer`s wrapping real `ProducerContext`s,
-  writing real `OndeEvent`s into real Chronicle Queue chains via
+  writing real `CarvetraceEvent`s into real Chronicle Queue chains via
   the production `write().payload().send()` path.
 - `AggregationProducerProcessor` consuming both streams over 100
   correlation windows.
@@ -1737,7 +1737,7 @@ scenario actually needed.
   `ctxOutput.writeLifecycleEvent(...)` path (no capture mock).
 - Aggregated output events written via real `outputProducer.write()`.
 - Post-run, the output `ProducerContext` is re-opened and every
-  `OndeEvent` is walked: chain integrity asserted (parentHash
+  `CarvetraceEvent` is walked: chain integrity asserted (parentHash
   linkage), 200 partial-vs-100 data event counts verified by
   `LifecycleSchemaHashes.AGGREGATION_PARTIAL` discrimination.
 
@@ -1745,7 +1745,7 @@ Test PASSES on first real run (1.15s). Scenario 03's `run.sh` now
 invokes both the new runtime test AND the existing 4 unit-level
 tests for a total of 5 test methods per Stage C re-run.
 
-**What stays deferred:** the Kafka-roundtrip `onde-aggregator-cli`
+**What stays deferred:** the Kafka-roundtrip `carvetrace-aggregator-cli`
 runnable container. That is the (1) of the original conflation
 above: a separate JAR + Dockerfile + Compose wiring, post-MVP
 customer-driven. The aggregation runtime *correctness in pipeline
@@ -1770,7 +1770,7 @@ four LAUNCH.05 scenarios didn't cover:
 ### Scenario 05 — Multi-party signing pipeline E2E
 
 Validates D49 multi-party signing runtime in pipeline shape via
-`onde-sdk-java-pro/src/test/java/io/onde/sdk/pro/multiparty/MultiPartySigningE2ETest.java`.
+`carvetrace-sdk-java-pro/src/test/java/io/carvetrace/sdk/pro/multiparty/MultiPartySigningE2ETest.java`.
 100 events × 3 ECDSA P-256 signers (primary + 2 co-signers,
 `MultiPartyMode.REQUIRED_ALL`) through the production
 `MultiPartyProducerInvoker.invoke(...)` path. Real
@@ -1792,9 +1792,9 @@ Validates the core "verify your records years later" evidence claim
 through three replay mechanisms on the same `.ctp` archive bytes:
 
 1. Immediate verification (baseline).
-2. Clock-drift simulation via `ONDE_VERIFY_NOW_OVERRIDE=<+6mo>` env
+2. Clock-drift simulation via `CARVETRACE_VERIFY_NOW_OVERRIDE=<+6mo>` env
    var on `CarveTraceVerifyCli` (fix-on-the-spot, see
-   `onde-verify@<commit>`).
+   `carvetrace-verify@<commit>`).
 3. Cold-storage replay (archive copied to a different absolute
    path, then verified).
 
@@ -1852,7 +1852,7 @@ remaining items as explicit deferrals.
 on a shared network)
 
 **Discovered while:** auditing the mTLS wiring under LAUNCH.06 Phase 0
-recon (`onde-store/.../internal/replication/MultiBackupReplicationManager.channelFor()`).
+recon (`carvetrace-store/.../internal/replication/MultiBackupReplicationManager.channelFor()`).
 
 **Surface:** `MultiBackupReplicationManager.channelFor()` at line 498
 called `NettyChannelBuilder.forTarget(endpoint).usePlaintext().build()`
@@ -1877,7 +1877,7 @@ sslContext). All 3 tests pass.
 **Pre-launch impact:** mTLS now end-to-end across the replication
 path. Launch-blocker closed.
 
-**Commits:** `onde-store@9228cc4`.
+**Commits:** `carvetrace-store@9228cc4`.
 
 ### F-MN-2 — Cluster-wide trust automation (DEFERRED 2026-05-12, v0.1.x)
 
@@ -1926,12 +1926,12 @@ and `SPEC_DECISIONS.md` D46.4 status note (2026-05-12).
 **Severity:** Low (evidence claim, not a defect)
 
 **Surface:** v0.1.0 customer-facing performance reference at
-`onde/docs/performance.md` lacked multi-node throughput numbers. The
-full docker harness at `onde-store/benchmarks/` is designed for
+`carvetrace/docs/performance.md` lacked multi-node throughput numbers. The
+full docker harness at `carvetrace-store/benchmarks/` is designed for
 real-hardware publishable measurement but has four execution gaps:
-`onde-loadgen` source absent; Store Docker image not built locally;
+`carvetrace-loadgen` source absent; Store Docker image not built locally;
 HTTP `/health` endpoint not wired in `src/main`; env-var config
-adapter for the compose `ONDE_STORE_*` env vars not implemented.
+adapter for the compose `CARVETRACE_STORE_*` env vars not implemented.
 Together these gate operator-run-today and push real-hardware
 benchmark numbers to v0.1.x.
 
@@ -1951,7 +1951,7 @@ forensic accounting (~100-1000 eps) is well-covered above the
 on the workstation by shared-volume disk I/O and needs real-hardware
 bench (deferred per the four gaps above).
 
-**Commits:** `onde-store@d20ef5d` (test + baseline doc).
+**Commits:** `carvetrace-store@d20ef5d` (test + baseline doc).
 
 ### LAUNCH.06 explicit deferrals (alongside F-7, F-15-PARTIAL,
 LAUNCH.05.03 deferrals)
@@ -1965,11 +1965,11 @@ framing per the F-7 / F-15-PARTIAL precedent:
    inside their EventSink with the resilience kit as decorator.
    Trigger to reconsider: first paying customer wiring remote
    EventSink with HA. Estimated v0.1.x effort: 2-3 days
-   (`OndeClient` + gRPC stub + `PrimaryDiscovery` + ResilientEventSink
+   (`CarvetraceClient` + gRPC stub + `PrimaryDiscovery` + ResilientEventSink
    integration).
 
 2. **Region failure recovery.** Explicit out-of-scope per
-   `onde-store/docs/deployment.md` lines 19-20. v0.1.0 is
+   `carvetrace-store/docs/deployment.md` lines 19-20. v0.1.0 is
    single-region by design. Trigger: customer with regulatory
    data-residency spanning multiple regions. v0.2.0 scope (multi-
    region topology + WAN-aware failover + data residency framework).
@@ -1980,7 +1980,7 @@ framing per the F-7 / F-15-PARTIAL precedent:
 
 4. **Full docker bench harness for real-hardware multi-node
    throughput** (companion to F-MN-3 above). Four execution gaps
-   block today: `onde-loadgen` source, Store image build, /health
+   block today: `carvetrace-loadgen` source, Store image build, /health
    endpoint, env-var adapter. v0.1.x customer-driven + operator-
    hardware provisioning required for publishable numbers.
 
@@ -2012,14 +2012,14 @@ correction at every scope level, not just inside the prompt.
 
 Systematic recon across 16 production-readiness dimensions surfaced 56
 gaps (3 Critical, 2 High, 5 Medium-High, plus ~46 Medium / Low-Medium /
-Low). Per `onde/docs/audit/meta-audit/CATALOG.md`, the recommended
+Low). Per `carvetrace/docs/audit/meta-audit/CATALOG.md`, the recommended
 close-set (~15-26h) shipped in this closeout cycle. F-MA-* entries
 below document what landed and what's deferred with explicit framing.
 
 ### F-MA-1 — Apache 2.0 META-INF/LICENSE bundling — RESOLVED 2026-05-12
 
 **Gap (catalog 13.1, Critical).** Three Apache 2.0 module jars
-(onde-protocol, onde-sdk-java-core, onde-verify) shipped without
+(carvetrace-protocol, carvetrace-sdk-java-core, carvetrace-verify) shipped without
 LICENSE / NOTICE in META-INF. Maven Central rejection risk; enterprise
 open-source-license scanners (FOSSA, Black Duck) flag artifacts that
 don't embed the LICENSE.
@@ -2027,24 +2027,24 @@ don't embed the LICENSE.
 **Resolution.** Added `<build><resources>` block to each pom.xml
 copying top-level LICENSE + NOTICE into META-INF/. New
 `MetaInfLicenseTest` per repo regression-blocks any future build
-change that drops the inclusion. Commits: `onde-protocol@4a12086`,
-`onde-sdk-java@0c64d93`, `onde-verify@b0289b7`.
+change that drops the inclusion. Commits: `carvetrace-protocol@4a12086`,
+`carvetrace-sdk-java@0c64d93`, `carvetrace-verify@b0289b7`.
 
 ### F-MA-2 — Store helm chart silent data loss via emptyDir — RESOLVED 2026-05-12
 
 **Gap (catalog 7.1, Critical).** Pre-LAUNCH.07 helm chart used an
 `emptyDir` volume regardless of `persistence.size` /
 `persistence.storageClass`. Pod restart (OOM, node drain, version
-upgrade) wiped `/var/onde`: segments, RocksDB CF state, TOFC trust
+upgrade) wiped `/var/carvetrace`: segments, RocksDB CF state, TOFC trust
 log, signing keys. Production-grade chart guaranteed data loss on
 first pod restart.
 
 **Resolution.** Converted Deployment → StatefulSet with
 `volumeClaimTemplates` honoring `persistence.size` +
 `persistence.storageClass`. Pod identity model unchanged
-(`ONDE_STORE_NODE_ID = metadata.name` via the downward API resolves
-to onde-store-{0,1,2}). Helm template renders validated against
-alpine/helm:3. Commit: `onde-store@7dfded2`.
+(`CARVETRACE_STORE_NODE_ID = metadata.name` via the downward API resolves
+to carvetrace-store-{0,1,2}). Helm template renders validated against
+alpine/helm:3. Commit: `carvetrace-store@7dfded2`.
 
 ### F-MA-3 — Witness :9090 / :8080 HTTP-endpoint claims retracted — RESOLVED 2026-05-12 (DEFERRED implementation to v0.1.x)
 
@@ -2066,7 +2066,7 @@ SLF4J stderr/stdout (JSON-on-stdout by default in the bundled image);
 operators consume through their existing log-aggregation pipeline
 (Fluent Bit / Vector / Promtail / Datadog / etc.). HTTP `/metrics` +
 `/healthz` ship in v0.1.x driven by first customer monitoring-
-integration signal. Commits: `onde-witness@61bbe98`, `onde@1a20b27`.
+integration signal. Commits: `carvetrace-witness@61bbe98`, `carvetrace@1a20b27`.
 
 ### F-MA-4 — MigrationOrchestrator mTLS — RESOLVED 2026-05-12
 
@@ -2076,8 +2076,8 @@ channel); migration carries full segment payloads + transfer headers
 to the target node.
 
 **Resolution.** Mirrored LAUNCH.06 Item 1's MultiBackupReplicationManager
-shape: `MigrationOrchestrator` + `OndeMigrationServiceImpl` gain a
-nullable `SslContext` parameter; `OndeNodeServer.start()` builds
+shape: `MigrationOrchestrator` + `CarvetraceMigrationServiceImpl` gain a
+nullable `SslContext` parameter; `CarvetraceNodeServer.start()` builds
 `handshake.clientContext()` on the same MtlsHandshake as the existing
 serverContext and plumbs into the migration service. Plaintext-
 fallback emits a once-per-process `[mtls] migration channel opened in
@@ -2085,7 +2085,7 @@ PLAINTEXT` notice via `PLAINTEXT_NOTICE_FIRED` static latch. New
 `MigrationOrchestratorSslContextTest` (3 cases) mirrors
 `MultiBackupReplicationManagerSslContextTest`. 10/10 tests pass
 across both SslContext tests + MigrationProtocolIntegrationTest.
-Commit: `onde-store@872f50c`.
+Commit: `carvetrace-store@872f50c`.
 
 ### F-MA-5 — Compliance posture pack — RESOLVED 2026-05-12
 
@@ -2094,28 +2094,28 @@ posture document for prospects; GDPR Article 17 architectural
 incompatibility not customer-disclosed; data residency story not
 formalized.
 
-**Resolution.** Three new docs under `onde/docs/customer-success/shared/`:
+**Resolution.** Three new docs under `carvetrace/docs/customer-success/shared/`:
 - `compliance-posture.md` — current attestation status (pre-SOC 2 /
-  ISO 27001 / FedRAMP), what Onde DOES provide (cryptographic
+  ISO 27001 / FedRAMP), what Carvetrace DOES provide (cryptographic
   primitives, 28/28 three-way verification, customer-controlled
   deployment), what it does NOT yet provide (gap honesty), customer
   responsibilities, roadmap to v1.0 standing SOC 2 Type II + ISO 27001.
 - `gdpr-considerations.md` — Article 17 disclosure (append-only chain
   ↔ right to erasure). Three customer-side patterns: reference-only
   on chain (A), crypto-shredding (B), on-chain with retention
-  obligation (C). Article 15 workflow via `onde query`.
+  obligation (C). Article 15 workflow via `carvetrace query`.
 - `data-residency.md` — v0.1.0 single-region per customer environment;
   Aryamind hosts published artifacts, NOT customer data. v0.2.0
   multi-region deferred.
 
 Cross-linked from both pilot playbooks §"Compliance + regulatory
-posture". Commit: `onde@16d604f`.
+posture". Commit: `carvetrace@16d604f`.
 
 ### F-MA-6 — prometheus-rules.yaml metrics drift — RESOLVED 2026-05-12
 
 **Gap (catalog 7.2, Medium).** Rules referenced
-`onde_replication_lag_seconds`, `onde_compaction_pending_bytes`, and
-`onde_active_set_size` — three metrics in the "Anticipated but NOT
+`carvetrace_replication_lag_seconds`, `carvetrace_compaction_pending_bytes`, and
+`carvetrace_active_set_size` — three metrics in the "Anticipated but NOT
 implemented" list per metrics.md. Alerts returned `no data`
 permanently, giving false confidence of monitoring coverage.
 
@@ -2123,24 +2123,24 @@ permanently, giving false confidence of monitoring coverage.
 implemented at v0.1.0 per the workaround section of metrics.md
 "Anticipated metrics — NOT implemented". Replication lag → phi-accrual
 + in-flight count + degraded-state gauge. Active-set health →
-`onde_cluster_active_set_size` + `onde_cluster_healthy_backup_count`.
-Disk → DiskSpaceGuard `onde_disk_status` (0=OK / 1=WARNING / 2=BLOCKED)
+`carvetrace_cluster_active_set_size` + `carvetrace_cluster_healthy_backup_count`.
+Disk → DiskSpaceGuard `carvetrace_disk_status` (0=OK / 1=WARNING / 2=BLOCKED)
 + node-exporter fallback. Each alert annotation cross-references the
-relevant operations.md incident section. Commit: `onde-store@c246a11`.
+relevant operations.md incident section. Commit: `carvetrace-store@c246a11`.
 
-### F-MA-7 — `onde query` flag typos — RESOLVED 2026-05-12
+### F-MA-7 — `carvetrace query` flag typos — RESOLVED 2026-05-12
 
 **Gap (catalog 2.1, Medium).** `operations.md §14.5` cold-recovery
-walkthrough used `onde query --producer-id=$PRODUCER_ID` —
+walkthrough used `carvetrace query --producer-id=$PRODUCER_ID` —
 QueryCommand has no `--producer-id` (real flag is `--producer`).
 `shared/forensic-replay.md §2` had the same typo plus an invalid
 `--shard-id=0` flag (no such flag on the query CLI; shard is daemon-
 set). Required `--data-dir` was missing in both spots.
 
 **Resolution.** Fixed both files to use the actual CLI shape
-(`--data-dir=/var/onde --producer=$PRODUCER_ID`). Added a clarifying
-note in forensic-replay.md pointing to `onde query --help` for the
-full option set. Commits: `onde-store@e7c84b3`, `onde@bbbeac0`.
+(`--data-dir=/var/carvetrace --producer=$PRODUCER_ID`). Added a clarifying
+note in forensic-replay.md pointing to `carvetrace query --help` for the
+full option set. Commits: `carvetrace-store@e7c84b3`, `carvetrace@bbbeac0`.
 
 ### F-MA-8 — Witness operations runbook — RESOLVED 2026-05-12
 
@@ -2148,13 +2148,13 @@ full option set. Commits: `onde-store@e7c84b3`, `onde@bbbeac0`.
 First Witness pilot customer would have no on-call documentation;
 every escalation routed to Aryamind support.
 
-**Resolution.** Authored `onde-witness/docs/operations.md` mirroring
+**Resolution.** Authored `carvetrace-witness/docs/operations.md` mirroring
 the Store runbook shape (slim version per catalog Option B): backup,
 restart, version upgrade, signing-key rotation, 4 incident sections
 (won't start, Kafka lag, output-rotation stuck, TSA cross-ref),
 health-check procedure via stderr log stream (no HTTP endpoint at
 v0.1.0 per F-MA-3). Surface table up-front matches Store runbook
-convention. Commit: `onde-witness@eccb4ce`.
+convention. Commit: `carvetrace-witness@eccb4ce`.
 
 ### F-MA-9 — GPG release key rotation runbook — RESOLVED 2026-05-12
 
@@ -2163,12 +2163,12 @@ the GPG release signing key. First rotation trigger (compromise,
 annual cycle, personnel change, algorithm hardening) would have been
 improvised under time pressure.
 
-**Resolution.** Authored `onde/docs/release/gpg-rotation.md` covering
+**Resolution.** Authored `carvetrace/docs/release/gpg-rotation.md` covering
 planned rotation (10 steps with 30-day overlap window), emergency
 rotation (compressed sequence + customer security advisory), recovery
 scenarios (lost passphrase, forgotten secret, first-publish failure),
 cadence reminders (365 / 335 / 395-day calendar entries), and 5
-independent audit-trail sources for SOC 2 prep. Commit: `onde@253eb68`.
+independent audit-trail sources for SOC 2 prep. Commit: `carvetrace@253eb68`.
 
 ### F-MA-10 — JVM metrics binding by default — RESOLVED 2026-05-12
 
@@ -2177,13 +2177,13 @@ started bare with no Micrometer JVM binders. Every Java service is
 expected to expose GC, heap, threads, classloader, CPU, uptime metrics;
 operators had to glue together JMX or write their own bindings.
 
-**Resolution.** Both `OndeNodeServer.start()` and
+**Resolution.** Both `CarvetraceNodeServer.start()` and
 `BackupNodeServer.start()` now bind JvmGcMetrics, JvmMemoryMetrics,
 JvmThreadMetrics, ClassLoaderMetrics, ProcessorMetrics, UptimeMetrics
 (all Micrometer-bundled, no extra deps). Metrics surface under the
 standard `jvm_*` / `process_*` / `system_*` names when the operator
 wires a Prometheus exporter. metrics.md "JVM / process metrics"
-section updated. Commit: `onde-store@b4cf809`.
+section updated. Commit: `carvetrace-store@b4cf809`.
 
 ### F-MA-PROCESS-1 — Pre-release doc-vs-code audit checklist — DOCUMENTED 2026-05-12
 
@@ -2192,7 +2192,7 @@ section updated. Commit: `onde-store@b4cf809`.
 Class is preventable but only by an explicit pre-release check that
 didn't yet exist.
 
-**Resolution.** Authored `onde/docs/release/pre-release-checklist.md`
+**Resolution.** Authored `carvetrace/docs/release/pre-release-checklist.md`
 documenting the 5-step manual audit:
 1. Grep CLI flags claimed in docs; confirm against `<binary> --help`
 2. Grep port / endpoint claims; confirm listeners exist
@@ -2240,7 +2240,7 @@ items NOT in the closeout scope:
    Consolidated `AuditLog` SLF4J marker scheme deferred to v0.1.x
    first-paying-customer SOC 2 prep cycle (~8-16h).
 
-2. **`onde diagnostic` state-dump CLI (Gap 15.1).** Pilot quality-
+2. **`carvetrace diagnostic` state-dump CLI (Gap 15.1).** Pilot quality-
    of-life win deferred until first pilot operator surfaces real
    need. v0.1.0 ops use `kubectl logs` + `jcmd` + manual RocksDB
    inspection per operations.md.

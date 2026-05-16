@@ -60,9 +60,9 @@ CORPUS = REPO / "tests" / "corpus"
 REPORT = CORPUS / "cross_impl_report.json"
 
 # Default location of the Java CLI shaded jar — built via `mvn -DskipTests
-# package` in the onde-verify repo. Override with the ONDE_VERIFY_CLI env
+# package` in the carvetrace-verify repo. Override with the CARVETRACE_VERIFY_CLI env
 # var.
-DEFAULT_JAR = REPO.parent / "onde-verify" / "target" / "onde-verify-0.1.0-SNAPSHOT-cli.jar"
+DEFAULT_JAR = REPO.parent / "carvetrace-verify" / "target" / "carvetrace-verify-0.1.0-SNAPSHOT-cli.jar"
 
 sys.path.insert(0, str(REPO))
 from carvetrace_verify import verify
@@ -129,7 +129,7 @@ def normalize_attribution(attr: str | None) -> str | None:
         return None
     s = attr.strip().lower()
     # Strip common prefixes that differ between implementations.
-    for prefix in ("header.", "ondewitnessproof.", "proofsubject.", "producer", "schemaentry["):
+    for prefix in ("header.", "carvetracewitnessproof.", "proofsubject.", "producer", "schemaentry["):
         if s.startswith(prefix):
             s = s[len(prefix):]
             break
@@ -205,11 +205,11 @@ def compare(py: dict, jv: dict) -> dict:
 
 def main() -> int:
     jar_path = pathlib.Path(
-        __import__("os").environ.get("ONDE_VERIFY_CLI", str(DEFAULT_JAR))
+        __import__("os").environ.get("CARVETRACE_VERIFY_CLI", str(DEFAULT_JAR))
     )
     if not jar_path.exists():
         print(f"ERROR: Java CLI jar not found at {jar_path}", file=sys.stderr)
-        print("Build it with:  cd onde-verify && mvn -DskipTests package", file=sys.stderr)
+        print("Build it with:  cd carvetrace-verify && mvn -DskipTests package", file=sys.stderr)
         return 2
 
     fixtures: list[pathlib.Path] = []

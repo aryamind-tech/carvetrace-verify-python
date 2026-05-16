@@ -1,6 +1,6 @@
 {
   "version": "v0.2",
-  "description": "Cross-impl roundtrip vectors for AI/Article-12 event payload schemas (ai_event.proto). These payloads live INSIDE OndeEvent.payload bytes — they do NOT modify the canonical preimage (§3.3 of the technical spec). Every implementation must serialize a fixed AiInferenceEvent and produce identical bytes.",
+  "description": "Cross-impl roundtrip vectors for AI/Article-12 event payload schemas (ai_event.proto). These payloads live INSIDE CarvetraceEvent.payload bytes — they do NOT modify the canonical preimage (§3.3 of the technical spec). Every implementation must serialize a fixed AiInferenceEvent and produce identical bytes.",
   "schema_doc": "carvetrace-protocol/proto/ai_event.proto",
   "vectors": [
     {

@@ -14,7 +14,7 @@
 
 """Canonical preimage encoding — Python reference implementation.
 
-Spec: ``onde/docs/onde_technical_spec_v3.0.md`` §3.3 (normative).
+Spec: ``carvetrace/docs/carvetrace_technical_spec_v3.0.md`` §3.3 (normative).
 
 Algorithm (verbatim from the spec)::
 
@@ -54,7 +54,7 @@ def preimage(
     payload: bytes,
     intended_after: Sequence[bytes],
 ) -> bytes:
-    """Compute the canonical preimage for an Onde event.
+    """Compute the canonical preimage for an Carvetrace event.
 
     Parameters mirror ``io.carvetrace.protocol.chain.HashComputer.preimage`` in the
     Java reference.
@@ -155,7 +155,7 @@ def preimage_multi_party(
         || additional_signers[i]    (N × 32 raw bytes)
         || if THRESHOLD: threshold_required (4 bytes, big-endian signed int32)
 
-    Mirrors Java ``HashComputer.preimageMultiParty`` (onde-protocol). See the
+    Mirrors Java ``HashComputer.preimageMultiParty`` (carvetrace-protocol). See the
     technical spec §3.3 and SPEC_DECISIONS.md D49.3 for the wire layout.
     """
     if multi_party_indicator == MULTI_PARTY_NONE:

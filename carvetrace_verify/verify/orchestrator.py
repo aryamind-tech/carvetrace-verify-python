@@ -317,7 +317,7 @@ def _step_merkle_reconstruct(proof: owp_proof.CtpWitnessProof, t: Trace) -> bool
     # Pre-D43.8 the seed for non-empty reconstruction was anchors[i-1]
     # (interpretation 1 of finding F-2). D43.8 supersedes that: the leaf is
     # carried in the path bytes themselves, and the comparison target is
-    # anchors[i]. See onde-verify v1.0.2 changelog.
+    # anchors[i]. See carvetrace-verify v1.0.2 changelog.
     for i in range(1, len(cp.anchors)):
         path = cp.merkle_paths[i - 1]
         if path == b"":

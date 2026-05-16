@@ -38,7 +38,7 @@ real-shape RFC 3161 tokens against a self-issued cert.
 To verify the integration manually against FreeTSA:
 
 1. **Capture a chain head.** Pick any 32-byte SHA-256 digest. For a
-   real-world test, hash the head bytes of an Onde chain you own.
+   real-world test, hash the head bytes of an Carvetrace chain you own.
    ```bash
    echo -n "test-chain-head" | sha256sum  # → some 64-hex digest
    ```
@@ -76,7 +76,7 @@ To verify the integration manually against FreeTSA:
      `io.carvetrace.protocol.lifecycle.ExternalTimeAnchorCodec.encode(
         chainHashBytes, tokenBytes, "FreeTSA", hlcValue)`,
      write to a file, then run
-     `onde anchor verify <payload-file> --trust-roots /tmp/freetsa.crt`.
+     `carvetrace anchor verify <payload-file> --trust-roots /tmp/freetsa.crt`.
    - Python side: load the payload bytes and call
      `carvetrace_verify.anchor.Rfc3161AnchorVerifier(
         trust_roots_pem=[open('/tmp/freetsa.crt','rb').read()]
@@ -94,6 +94,6 @@ in `tests/fixtures/anchor-vectors.json` because v0.1 WASM does not ship
 RFC 3161 verification (D50 scope). The Java + Python conformance is
 exercised by the codec-layer assertions in
 `tests/test_anchor_vectors.py` (Python) and
-`onde-protocol/src/test/java/.../ExternalTimeAnchorCodecTest.java`
+`carvetrace-protocol/src/test/java/.../ExternalTimeAnchorCodecTest.java`
 (Java); both implementations agree on the parsed field values for
 identical input bytes.
