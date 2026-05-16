@@ -41,17 +41,72 @@ def _varint_field(field_number: int, value: int) -> bytes:
     return _proto_tag(field_number, 0) + _proto_varint(value)
 
 
+def _full_valid_ctp_witness_proof() -> bytes:
+    """Build a full, signed CtpWitnessProof for envelope.chain.
+
+    The envelope verifier's chain_integrity check (mirroring Java) runs
+    the full legacy orchestrator on envelope.chain. A minimal "field 1
+    only" payload is rejected because ProducerIdentity is missing; we
+    need a Vector-A-shaped single-leaf proof with a real signature.
+    """
+    import hashlib
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    priv = ec.generate_private_key(ec.SECP256R1())
+    pub_pem = priv.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    pub_der = priv.public_key().public_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    fp = hashlib.sha256(pub_der).hexdigest()
+    leaf = hashlib.sha256(b"verifier-test-leaf").digest()
+    genesis = b"\x00" * 32
+
+    subject = b"".join([
+        _length_delim(1, b"t-log"),
+        _length_delim(2, b"t-producer"),
+        _varint_field(3, 1),
+        _length_delim(4, genesis),
+        _length_delim(5, leaf),
+        _varint_field(6, 100),
+        _varint_field(7, 101),
+    ])
+    chain_proof = b"".join([
+        _length_delim(1, genesis),
+        _length_delim(1, leaf),
+        _length_delim(2, b""),
+        _length_delim(3, b"SHA256"),
+    ])
+    producer_ident = b"".join([
+        _length_delim(1, pub_pem),
+        _length_delim(2, fp.encode()),
+    ])
+    fields = b"".join([
+        _varint_field(1, 0x010000),
+        _length_delim(3, subject),
+        _length_delim(4, chain_proof),
+        _length_delim(5, producer_ident),
+    ])
+    sig = priv.sign(fields, ec.ECDSA(hashes.SHA256()))
+    return fields + _length_delim(9, sig)
+
+
 def _build_minimal_envelope_bytes(*, format_version: int = 2) -> bytes:
     """Build a minimal CtpEnvelope wire encoding for tests.
 
     Field 1 = magic (bytes)        "CTP1"
     Field 2 = format_version (uint32)
-    Field 3 = chain (bytes)        b"\\x00\\x00\\x00\\x00" placeholder
+    Field 3 = chain (bytes)        a real, signed CtpWitnessProof so the
+                                   chain_integrity check passes.
     """
     out = bytearray()
     out += _length_delim(1, b"CTP1")
     out += _varint_field(2, format_version)
-    out += _length_delim(3, b"\x00\x00\x00\x00")
+    out += _length_delim(3, _full_valid_ctp_witness_proof())
     return bytes(out)
 
 
@@ -103,7 +158,7 @@ def test_verify_format2_populates_multi_party_block_structurally():
     env_bytes = (
         _length_delim(1, b"CTP1")
         + _varint_field(2, 2)
-        + _length_delim(3, b"\x00")
+        + _length_delim(3, _full_valid_ctp_witness_proof())
         + sig1
         + sig2
         + threshold
@@ -130,7 +185,7 @@ def test_verify_format2_threshold_unmet_sets_threshold_met_false():
     env_bytes = (
         _length_delim(1, b"CTP1")
         + _varint_field(2, 2)
-        + _length_delim(3, b"\x00")
+        + _length_delim(3, _full_valid_ctp_witness_proof())
         + sig
         + threshold
     )
@@ -158,7 +213,7 @@ def test_verify_format2_required_role_missing_sets_required_roles_present_false(
     env_bytes = (
         _length_delim(1, b"CTP1")
         + _varint_field(2, 2)
-        + _length_delim(3, b"\x00")
+        + _length_delim(3, _full_valid_ctp_witness_proof())
         + sig
         + threshold
     )
@@ -190,17 +245,70 @@ def test_verify_format2_ai_evidence_is_omitted_from_ctp_only_verdict():
 
 
 def test_verify_format2_tsa_present_field_reflects_token_bytes():
-    # tsa_token is field 7, length-delimited bytes.
-    env_with_tsa = (
+    """``tsa.present`` reflects whether envelope.tsa_token has bytes.
+
+    The block is only populated when the verifier reaches check 6
+    (tsa_valid), which requires checks 1-5 to PASS. We build a fully
+    valid envelope with real producer cert / signature so we get past
+    check 5 and reach the TSA block population.
+    """
+    import hashlib
+    from datetime import datetime, timedelta, timezone
+
+    from cryptography import x509
+    from cryptography.x509.oid import NameOID
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    # Generate cert + sign envelope.chain bytes.
+    chain = _full_valid_ctp_witness_proof()
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([
+        x509.NameAttribute(NameOID.COMMON_NAME, "tsa-test"),
+    ])
+    now = datetime.now(timezone.utc)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name).issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(1)
+        .not_valid_before(now - timedelta(days=1))
+        .not_valid_after(now + timedelta(days=365))
+        .sign(key, hashes.SHA256())
+    )
+    leaf_der = cert.public_bytes(serialization.Encoding.DER)
+    sig = key.sign(chain, ec.ECDSA(hashes.SHA256()))
+
+    sig_field = _length_delim(
+        4,
+        _length_delim(1, b"sig-id")
+        + _length_delim(2, sig)
+        + _length_delim(3, b"producer")
+        + _varint_field(4, 1),
+    )
+    signer_chain = _length_delim(6, _length_delim(1, leaf_der))
+
+    env_with_tsa_bytes = (
         _length_delim(1, b"CTP1")
         + _varint_field(2, 2)
-        + _length_delim(3, b"\x00")
-        + _length_delim(7, b"fake-tsa-token-bytes")
+        + _length_delim(3, chain)
+        + sig_field
+        + signer_chain
+        + _length_delim(7, b"junk-tsa-token-bytes")
     )
-    v = EnvelopeVerifier().verify(env_with_tsa)
+    v = EnvelopeVerifier().verify(env_with_tsa_bytes)
+    # tsa_valid will FAIL (junk bytes won't parse) but the tsa block gets
+    # populated with present=true since the bytes exist.
     assert v.tsa is not None
     assert v.tsa.present is True
 
-    env_no_tsa = _build_minimal_envelope_bytes()
-    v2 = EnvelopeVerifier().verify(env_no_tsa)
+    env_no_tsa_bytes = (
+        _length_delim(1, b"CTP1")
+        + _varint_field(2, 2)
+        + _length_delim(3, chain)
+        + sig_field
+        + signer_chain
+    )
+    v2 = EnvelopeVerifier().verify(env_no_tsa_bytes)
+    assert v2.tsa is not None
     assert v2.tsa.present is False

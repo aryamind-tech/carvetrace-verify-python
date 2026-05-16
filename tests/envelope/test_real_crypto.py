@@ -34,6 +34,91 @@ from carvetrace_verify.envelope.verifier import EnvelopeVerifier, TrustStores
 
 
 # --------------------------------------------------------------------------
+# Minimal valid CtpWitnessProof bytes (for envelope.chain)
+# --------------------------------------------------------------------------
+
+
+def _minimal_ctp_witness_proof() -> bytes:
+    """A full, signed, valid CtpWitnessProof for envelope.chain.
+
+    The Python envelope verifier (mirroring Java) runs the full legacy
+    chain-side orchestrator on envelope.chain. A bare ``version`` field
+    isn't enough — the orchestrator demands ProducerIdentity,
+    ProofSubject, ChainProof, and a valid proof_signature.
+
+    This builds a Vector-A-shaped single-leaf chain proof signed with
+    a fresh ECDSA-P256 key. The returned bytes are valid input for
+    EnvelopeVerifier's chain_integrity / merkle_inclusion /
+    schema_references checks AND can be re-signed at the envelope level
+    by the producer cert. The inner key is INDEPENDENT of the envelope
+    signer cert; the two signatures stack per design doc §2.
+    """
+    import hashlib
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    def _varint(n):
+        out = bytearray()
+        while n > 0x7F:
+            out.append((n & 0x7F) | 0x80)
+            n >>= 7
+        out.append(n & 0x7F)
+        return bytes(out)
+
+    def _tag(fn, wt):
+        return _varint((fn << 3) | wt)
+
+    def _ld(fn, payload):
+        return _tag(fn, 2) + _varint(len(payload)) + payload
+
+    def _vf(fn, val):
+        return _tag(fn, 0) + _varint(val)
+
+    priv = ec.generate_private_key(ec.SECP256R1())
+    pub_pem = priv.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    pub_der = priv.public_key().public_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    fingerprint_hex = hashlib.sha256(pub_der).hexdigest()
+
+    leaf = hashlib.sha256(b"test-leaf").digest()
+    genesis = b"\x00" * 32
+
+    subject = b"".join([
+        _ld(1, b"test-log"),
+        _ld(2, b"test-producer"),
+        _vf(3, 1),
+        _ld(4, genesis),
+        _ld(5, leaf),
+        _vf(6, 1000),
+        _vf(7, 1001),
+    ])
+    chain_proof = b"".join([
+        _ld(1, genesis),
+        _ld(1, leaf),
+        _ld(2, b""),
+        _ld(3, b"SHA256"),
+    ])
+    producer_ident = b"".join([
+        _ld(1, pub_pem),
+        _ld(2, fingerprint_hex.encode("ascii")),
+        _vf(3, 0),
+    ])
+    fields_1_to_8 = b"".join([
+        _vf(1, 0x010000),
+        _ld(3, subject),
+        _ld(4, chain_proof),
+        _ld(5, producer_ident),
+    ])
+    sig = priv.sign(fields_1_to_8, ec.ECDSA(hashes.SHA256()))
+    return fields_1_to_8 + _ld(9, sig)
+
+
+# --------------------------------------------------------------------------
 # Test crypto helpers
 # --------------------------------------------------------------------------
 
@@ -142,7 +227,7 @@ def _sign_chain(producer_key, chain_bytes: bytes) -> bytes:
 def test_real_signature_verifies_with_real_cert():
     ca_key, ca_pem, ca_cert = _gen_ca()
     leaf_key, leaf_der = _gen_leaf(ca_key, ca_cert, "Test Producer")
-    chain = b"fake-witness-proof-chain-bytes"
+    chain = _minimal_ctp_witness_proof()
     sig_der = _sign_chain(leaf_key, chain)
 
     env = Envelope(
@@ -177,7 +262,7 @@ def test_real_signature_verifies_with_real_cert():
 def test_real_signature_tampered_fails():
     ca_key, ca_pem, ca_cert = _gen_ca()
     leaf_key, leaf_der = _gen_leaf(ca_key, ca_cert, "Test Producer")
-    chain = b"fake-witness-proof-chain-bytes"
+    chain = _minimal_ctp_witness_proof()
     sig_der = _sign_chain(leaf_key, chain)
     # Flip a byte in the signature.
     bad_sig = bytes([sig_der[0] ^ 0x01]) + sig_der[1:]
@@ -212,7 +297,7 @@ def test_real_signature_tampered_fails():
 def test_x509_chain_valid_passes_with_matching_trust_anchor():
     ca_key, ca_pem, ca_cert = _gen_ca()
     leaf_key, leaf_der = _gen_leaf(ca_key, ca_cert, "Test Producer")
-    chain = b"fake-witness-proof-chain-bytes"
+    chain = _minimal_ctp_witness_proof()
     sig_der = _sign_chain(leaf_key, chain)
 
     env = Envelope(
@@ -249,7 +334,7 @@ def test_x509_chain_invalid_with_no_matching_anchor():
     leaf_key, leaf_der = _gen_leaf(ca_key, ca_cert, "Test Producer")
     # Generate an UNRELATED CA for the trust store — leaf doesn't chain to it.
     _, unrelated_pem, _ = _gen_ca()
-    chain = b"x"
+    chain = _minimal_ctp_witness_proof()
     sig_der = _sign_chain(leaf_key, chain)
 
     env = Envelope(
@@ -282,7 +367,7 @@ def test_x509_chain_invalid_with_no_matching_anchor():
 def test_tsa_skip_when_absent_and_no_requirement():
     ca_key, ca_pem, ca_cert = _gen_ca()
     leaf_key, leaf_der = _gen_leaf(ca_key, ca_cert, "Producer")
-    chain = b"x"
+    chain = _minimal_ctp_witness_proof()
     sig_der = _sign_chain(leaf_key, chain)
 
     env = Envelope(
@@ -314,7 +399,7 @@ def test_tsa_skip_when_absent_and_no_requirement():
 def test_tsa_required_but_absent_fails():
     ca_key, ca_pem, ca_cert = _gen_ca()
     leaf_key, leaf_der = _gen_leaf(ca_key, ca_cert, "Producer")
-    chain = b"x"
+    chain = _minimal_ctp_witness_proof()
     sig_der = _sign_chain(leaf_key, chain)
 
     env = Envelope(
@@ -419,7 +504,7 @@ def _build_tsa_envelope_with_token(
 def test_tsa_token_validates_with_matching_trust_anchor():
     """Synthetic TSA token + matching trust anchor PEM → tsa_valid PASSes."""
     env_bytes, signer_ca_pem, tsa_ca_pem = _build_tsa_envelope_with_token(
-        chain=b"chain-tsa-1"
+        chain=_minimal_ctp_witness_proof()
     )
 
     verdict = EnvelopeVerifier(
@@ -440,7 +525,7 @@ def test_tsa_token_validates_with_matching_trust_anchor():
 def test_tsa_token_with_untrusted_anchor_fails():
     """Token signed by TSA CA #1, trust store has unrelated CA #2 → FAIL."""
     env_bytes, signer_ca_pem, _real_tsa_ca_pem = _build_tsa_envelope_with_token(
-        chain=b"chain-tsa-2"
+        chain=_minimal_ctp_witness_proof()
     )
     # Build a DIFFERENT unrelated TSA CA and pass that as the trust store.
     from tests.envelope._tsa_token_builder import build_tsa_signing_chain
@@ -466,7 +551,7 @@ def test_tsa_token_with_untrusted_anchor_fails():
 def test_tsa_token_with_expired_signing_cert_fails():
     """TSA signing cert's notAfter is in the past → tsa_valid FAILs."""
     env_bytes, signer_ca_pem, tsa_ca_pem = _build_tsa_envelope_with_token(
-        chain=b"chain-tsa-3",
+        chain=_minimal_ctp_witness_proof(),
         tsa_signing_kwargs={
             "cert_not_before_offset": timedelta(days=-365),
             "cert_lifetime": timedelta(days=-1),  # expired 1 day ago
@@ -533,7 +618,7 @@ def test_multi_signer_envelope_with_registered_cosigner_passes():
     cosigner_key = ec.generate_private_key(ec.SECP256R1())
     cosigner_id = b"auditor-spki-fp"
 
-    chain = b"multi-signer-chain-bytes"
+    chain = _minimal_ctp_witness_proof()
     env = _build_multi_signer_envelope(
         producer_key, producer_der, cosigner_key, cosigner_id, chain
     )
@@ -558,7 +643,7 @@ def test_multi_signer_envelope_with_flipped_cosigner_signature_fails():
     cosigner_key = ec.generate_private_key(ec.SECP256R1())
     cosigner_id = b"auditor-spki-fp"
 
-    chain = b"multi-signer-chain-bytes"
+    chain = _minimal_ctp_witness_proof()
     env = _build_multi_signer_envelope(
         producer_key, producer_der, cosigner_key, cosigner_id, chain
     )
@@ -608,7 +693,7 @@ def test_multi_signer_envelope_with_unregistered_cosigner_fails():
     cosigner_key = ec.generate_private_key(ec.SECP256R1())
     cosigner_id = b"unknown-auditor-id"
 
-    chain = b"multi-signer-chain-bytes"
+    chain = _minimal_ctp_witness_proof()
     env = _build_multi_signer_envelope(
         producer_key, producer_der, cosigner_key, cosigner_id, chain
     )
@@ -635,7 +720,7 @@ def test_multi_signer_envelope_with_no_registry_at_all_fails():
     cosigner_key = ec.generate_private_key(ec.SECP256R1())
     cosigner_id = b"auditor-id"
 
-    chain = b"multi-signer-chain-bytes"
+    chain = _minimal_ctp_witness_proof()
     env = _build_multi_signer_envelope(
         producer_key, producer_der, cosigner_key, cosigner_id, chain
     )

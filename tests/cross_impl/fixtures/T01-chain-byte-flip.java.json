@@ -1,0 +1,1 @@
+{"checks":{"chain_integrity":"FAIL","merkle_inclusion":"SKIP","schema_references":"SKIP","signatures_valid":"SKIP","tsa_valid":"SKIP","x509_chain_valid":"SKIP"},"failure":{"attribution":"CtpEnvelope.chain","check":"chain_integrity","reason":"envelope.chain does not decode as CtpWitnessProof: Protocol message tag had invalid wire type."},"verdict":"FAILED"}

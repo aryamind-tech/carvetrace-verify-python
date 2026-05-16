@@ -38,9 +38,25 @@ from cryptography import x509
 
 
 def format(name: x509.Name) -> str:
-    """Format a cert subject/issuer as RFC 4514 strict + lowercase attrs."""
-    rfc = name.rfc4514_string()
+    """Format a cert subject/issuer as RFC 4514 strict + lowercase attrs.
+
+    Per ``CTP_EVIDENCE_DESIGN §3.4`` rule 5, RDN ordering is preserved as
+    encoded in the certificate — no reordering. Python's
+    :meth:`cryptography.x509.Name.rfc4514_string` REVERSES the RDN list
+    per RFC 4514 §2.1 strict reading; that contradicts the design doc's
+    cross-impl rule (Java's BouncyCastle ``BCStyle`` preserves on-disk
+    order). To match Java byte-for-byte, we iterate ``name.rdns`` in
+    forward order and format each RDN via its own ``rfc4514_string``
+    method (which doesn't itself reverse).
+    """
+    parts = [_format_rdn(rdn) for rdn in name.rdns]
+    rfc = ",".join(parts)
     return lowercase_attribute_types(rfc)
+
+
+def _format_rdn(rdn) -> str:
+    """Format a single :class:`cryptography.x509.RelativeDistinguishedName`."""
+    return rdn.rfc4514_string()
 
 
 def lowercase_attribute_types(rfc4514: str) -> str:
