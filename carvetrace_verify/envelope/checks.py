@@ -159,13 +159,25 @@ def check_signatures_valid(env: Envelope) -> CheckResult:
     return ("PASS", None)
 
 
-def check_signatures_valid_over_raw_chain(env: Envelope) -> CheckResult:
-    """Same as :func:`check_signatures_valid` but verifies over the raw
-    ``env.chain`` bytes (the library hashes internally).
+def check_signatures_valid_over_raw_chain(
+    env: Envelope, cosigner_registry: "Optional[object]" = None
+) -> CheckResult:
+    """Verify EVERY signature in ``env.signatures`` over the raw ``env.chain`` bytes.
 
-    This is the spec-correct path; the version above passes a digest
-    directly which assumes the library accepts pre-hashed input. The
-    raw-message form is documented in §2.1 of the design doc.
+    Producer signer (``signatures[0]``) uses the public key extracted from
+    ``signer_chain.certs_der[0]``.
+
+    Co-signers (``signatures[i]`` for ``i >= 1``) use the public key
+    registered for their ``signer_id`` in ``cosigner_registry``. If no
+    key is registered, the check FAILs with attribution
+    ``CtpEnvelope.signatures[i].signer_id``.
+
+    The raw-message form is documented in §2.1 of the design doc; the
+    library hashes the message internally with SHA-256 per
+    ``ec.ECDSA(hashes.SHA256())``.
+
+    This mirrors Java's per-signature loop in
+    ``EnvelopeVerifier.verifyEnvelope`` lines 232-258.
     """
     if not env.signatures:
         return ("FAIL", Failure(
@@ -210,25 +222,58 @@ def check_signatures_valid_over_raw_chain(env: Envelope) -> CheckResult:
             attribution="CtpEnvelope.signer_chain.certs_der[0]",
         ))
 
-    producer_sig = env.signatures[0]
-    try:
-        producer_pubkey.verify(
-            producer_sig.signature_value,
-            env.chain,  # raw message; library hashes internally
-            ec.ECDSA(hashes.SHA256()),
-        )
-    except InvalidSignature:
-        return ("FAIL", Failure(
-            check="signatures_valid",
-            reason="producer signature does not verify over chain bytes",
-            attribution="CtpEnvelope.signatures[0].signature_value",
-        ))
-    except Exception as e:
-        return ("FAIL", Failure(
-            check="signatures_valid",
-            reason=f"signature verification raised: {e}",
-            attribution="CtpEnvelope.signatures[0].signature_value",
-        ))
+    # Verify each signature against its signer's pubkey over chain bytes.
+    for i, sig in enumerate(env.signatures):
+        if i == 0:
+            pubkey = producer_pubkey
+        else:
+            if cosigner_registry is None:
+                return ("FAIL", Failure(
+                    check="signatures_valid",
+                    reason=(
+                        f"co-signer key not registered for signer_id at "
+                        f"signatures[{i}]"
+                    ),
+                    attribution=f"CtpEnvelope.signatures[{i}].signer_id",
+                ))
+            pubkey = cosigner_registry.lookup(sig.signer_id)
+            if pubkey is None:
+                return ("FAIL", Failure(
+                    check="signatures_valid",
+                    reason=(
+                        f"co-signer key not registered for signer_id at "
+                        f"signatures[{i}]"
+                    ),
+                    attribution=f"CtpEnvelope.signatures[{i}].signer_id",
+                ))
+            if not isinstance(pubkey, ec.EllipticCurvePublicKey):
+                return ("FAIL", Failure(
+                    check="signatures_valid",
+                    reason=(
+                        f"co-signer pubkey at signatures[{i}] is not an EC "
+                        f"public key"
+                    ),
+                    attribution=f"CtpEnvelope.signatures[{i}].signer_id",
+                ))
+
+        try:
+            pubkey.verify(
+                sig.signature_value,
+                env.chain,  # raw message; library hashes internally
+                ec.ECDSA(hashes.SHA256()),
+            )
+        except InvalidSignature:
+            return ("FAIL", Failure(
+                check="signatures_valid",
+                reason=f"ECDSA verification of signatures[{i}] failed",
+                attribution=f"CtpEnvelope.signatures[{i}].signature_value",
+            ))
+        except Exception as e:
+            return ("FAIL", Failure(
+                check="signatures_valid",
+                reason=f"signature verification of signatures[{i}] raised: {e}",
+                attribution=f"CtpEnvelope.signatures[{i}].signature_value",
+            ))
 
     signers_count = len(env.signatures)
     threshold_required = (

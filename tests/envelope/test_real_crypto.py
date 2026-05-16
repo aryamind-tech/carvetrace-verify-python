@@ -344,6 +344,171 @@ def test_tsa_required_but_absent_fails():
     assert verdict.failure.check == "tsa_valid"
 
 
+# --------------------------------------------------------------------------
+# Multi-signer / co-signer registry tests (Slice C Item 1)
+# --------------------------------------------------------------------------
+
+
+def _build_multi_signer_envelope(
+    producer_key, producer_leaf_der, cosigner_key, cosigner_id: bytes, chain: bytes
+):
+    """Build an Envelope with one producer + one co-signer signature."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    producer_sig = producer_key.sign(chain, ec.ECDSA(hashes.SHA256()))
+    cosigner_sig = cosigner_key.sign(chain, ec.ECDSA(hashes.SHA256()))
+
+    return Envelope(
+        magic=b"CTP1",
+        format_version=2,
+        chain=chain,
+        signatures=(
+            Signature(
+                signer_id=b"producer-id",
+                signature_value=producer_sig,
+                signer_role="producer",
+                signed_at_hlc=1,
+            ),
+            Signature(
+                signer_id=cosigner_id,
+                signature_value=cosigner_sig,
+                signer_role="auditor",
+                signed_at_hlc=2,
+            ),
+        ),
+        threshold_policy=None,
+        signer_chain=CertificateChain(certs_der=(producer_leaf_der,)),
+        tsa_token=b"",
+        trust_model=TrustModel(tsa_authority_required="", x509_trust_level=""),
+    )
+
+
+def test_multi_signer_envelope_with_registered_cosigner_passes():
+    """Both producer + auditor signatures valid; auditor key registered → PASS."""
+    from carvetrace_verify.envelope.cosigner_registry import CoSignerRegistry
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    ca_key, ca_pem, ca_cert = _gen_ca()
+    producer_key, producer_der = _gen_leaf(ca_key, ca_cert, "Producer")
+    cosigner_key = ec.generate_private_key(ec.SECP256R1())
+    cosigner_id = b"auditor-spki-fp"
+
+    chain = b"multi-signer-chain-bytes"
+    env = _build_multi_signer_envelope(
+        producer_key, producer_der, cosigner_key, cosigner_id, chain
+    )
+    env_bytes = encode_envelope(env)
+
+    registry = CoSignerRegistry().register(cosigner_id, cosigner_key.public_key())
+    stores = TrustStores(cosigner_registry=registry)
+    verdict = EnvelopeVerifier(stores).verify(env_bytes)
+
+    assert verdict.checks["signatures_valid"] == "PASS", (
+        f"expected PASS, got {verdict.checks['signatures_valid']}: {verdict.failure}"
+    )
+
+
+def test_multi_signer_envelope_with_flipped_cosigner_signature_fails():
+    """Auditor signature byte-flipped → FAIL with attribution signatures[1].signature_value."""
+    from carvetrace_verify.envelope.cosigner_registry import CoSignerRegistry
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    ca_key, ca_pem, ca_cert = _gen_ca()
+    producer_key, producer_der = _gen_leaf(ca_key, ca_cert, "Producer")
+    cosigner_key = ec.generate_private_key(ec.SECP256R1())
+    cosigner_id = b"auditor-spki-fp"
+
+    chain = b"multi-signer-chain-bytes"
+    env = _build_multi_signer_envelope(
+        producer_key, producer_der, cosigner_key, cosigner_id, chain
+    )
+    # Flip a byte in the co-signer signature.
+    bad_cosigner_sig = bytes(
+        [env.signatures[1].signature_value[0] ^ 0x01]
+    ) + env.signatures[1].signature_value[1:]
+    bad_signatures = (
+        env.signatures[0],
+        Signature(
+            signer_id=env.signatures[1].signer_id,
+            signature_value=bad_cosigner_sig,
+            signer_role=env.signatures[1].signer_role,
+            signed_at_hlc=env.signatures[1].signed_at_hlc,
+        ),
+    )
+    env = Envelope(
+        magic=env.magic,
+        format_version=env.format_version,
+        chain=env.chain,
+        signatures=bad_signatures,
+        threshold_policy=env.threshold_policy,
+        signer_chain=env.signer_chain,
+        tsa_token=env.tsa_token,
+        trust_model=env.trust_model,
+    )
+    env_bytes = encode_envelope(env)
+
+    registry = CoSignerRegistry().register(cosigner_id, cosigner_key.public_key())
+    stores = TrustStores(cosigner_registry=registry)
+    verdict = EnvelopeVerifier(stores).verify(env_bytes)
+
+    assert verdict.result == "FAILED"
+    assert verdict.checks["signatures_valid"] == "FAIL"
+    assert verdict.failure is not None
+    assert verdict.failure.check == "signatures_valid"
+    assert verdict.failure.attribution == "CtpEnvelope.signatures[1].signature_value"
+
+
+def test_multi_signer_envelope_with_unregistered_cosigner_fails():
+    """Auditor key NOT in registry → FAIL with attribution signatures[1].signer_id."""
+    from carvetrace_verify.envelope.cosigner_registry import CoSignerRegistry
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    ca_key, ca_pem, ca_cert = _gen_ca()
+    producer_key, producer_der = _gen_leaf(ca_key, ca_cert, "Producer")
+    cosigner_key = ec.generate_private_key(ec.SECP256R1())
+    cosigner_id = b"unknown-auditor-id"
+
+    chain = b"multi-signer-chain-bytes"
+    env = _build_multi_signer_envelope(
+        producer_key, producer_der, cosigner_key, cosigner_id, chain
+    )
+    env_bytes = encode_envelope(env)
+
+    # Empty registry — co-signer not registered.
+    registry = CoSignerRegistry()
+    stores = TrustStores(cosigner_registry=registry)
+    verdict = EnvelopeVerifier(stores).verify(env_bytes)
+
+    assert verdict.result == "FAILED"
+    assert verdict.checks["signatures_valid"] == "FAIL"
+    assert verdict.failure is not None
+    assert verdict.failure.check == "signatures_valid"
+    assert verdict.failure.attribution == "CtpEnvelope.signatures[1].signer_id"
+
+
+def test_multi_signer_envelope_with_no_registry_at_all_fails():
+    """Co-signer present + NO registry on TrustStores → FAIL on signer_id attribution."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    ca_key, ca_pem, ca_cert = _gen_ca()
+    producer_key, producer_der = _gen_leaf(ca_key, ca_cert, "Producer")
+    cosigner_key = ec.generate_private_key(ec.SECP256R1())
+    cosigner_id = b"auditor-id"
+
+    chain = b"multi-signer-chain-bytes"
+    env = _build_multi_signer_envelope(
+        producer_key, producer_der, cosigner_key, cosigner_id, chain
+    )
+    env_bytes = encode_envelope(env)
+
+    # Default TrustStores: cosigner_registry = None.
+    verdict = EnvelopeVerifier().verify(env_bytes)
+    assert verdict.checks["signatures_valid"] == "FAIL"
+    assert verdict.failure is not None
+    assert verdict.failure.attribution == "CtpEnvelope.signatures[1].signer_id"
+
+
 def test_message_imprint_encoder_roundtrip():
     """encode_envelope produces stable bytes that re-decode to an equivalent envelope."""
     from carvetrace_verify.envelope.envelope_reader import decode_envelope

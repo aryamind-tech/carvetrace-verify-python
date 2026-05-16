@@ -37,6 +37,7 @@ from .checks import (
     check_tsa_valid,
     check_x509_chain_valid,
 )
+from .cosigner_registry import CoSignerRegistry
 from .envelope_reader import (
     Envelope,
     EnvelopeParseError,
@@ -55,14 +56,18 @@ from .verdict import (
 
 @dataclass
 class TrustStores:
-    """Bundled trust roots loaded from ``carvetrace-trust-roots``.
+    """Bundled trust roots loaded from ``carvetrace-trust-roots`` plus the
+    optional co-signer key registry.
 
-    Populated by Slice D wiring. Slice C's verifier accepts ``None``
-    (degraded mode: x509_chain_valid and tsa_valid both emit SKIP).
+    Populated by Slice D wiring. Slice C's verifier accepts ``None`` /
+    empty values (degraded mode: x509_chain_valid and tsa_valid emit SKIP;
+    co-signer presence without a registered key FAILs ``signatures_valid``
+    with attribution ``CtpEnvelope.signatures[i].signer_id``).
     """
 
     signer_anchors_pem: Optional[bytes] = None  # mozilla-ca-bundle.pem
     tsa_anchors_pem: Optional[bytes] = None  # tsa-roots/*.pem concatenated
+    cosigner_registry: Optional[CoSignerRegistry] = None  # co-signer pubkeys
 
 
 class EnvelopeVerifier:
@@ -110,7 +115,9 @@ class EnvelopeVerifier:
 
         # Check 4 — signatures_valid (envelope-level).
         if first_failure is None:
-            sig_status, sig_failure = check_signatures_valid_over_raw_chain(env)
+            sig_status, sig_failure = check_signatures_valid_over_raw_chain(
+                env, self._trust_stores.cosigner_registry
+            )
             verdict.checks["signatures_valid"] = sig_status
             if sig_failure is not None:
                 first_failure = sig_failure
@@ -336,6 +343,7 @@ class EnvelopeVerifier:
 
 
 __all__ = [
+    "CoSignerRegistry",
     "EnvelopeVerifier",
     "TrustStores",
     "render_compact",
