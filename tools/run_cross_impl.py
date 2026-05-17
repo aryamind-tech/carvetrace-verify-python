@@ -13,7 +13,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Phase 3 cross-validation harness — Java verifier vs Python verifier.
+"""Phase 3 cross-validation harness — Java + Python (+ optional WASM) verifiers.
+
+USER.REPORT.UPGRADE.V2 D8 — adds optional WASM runner so all three
+canonical implementations can be cross-checked in one pass. The WASM
+runner is opt-in via --wasm-runner <path-to-Node.js-script> so the
+default invocation stays Java↔Python (matching the pre-D8 behaviour).
 
 Iterates every fixture in `tests/corpus/{valid,tampered}/`, runs both
 verifiers, compares verdicts + axis + attribution. Any disagreement is a
@@ -147,6 +152,52 @@ def run_python(buf: bytes) -> dict:
     }
 
 
+def run_wasm(node_script: pathlib.Path, fixture: pathlib.Path) -> dict | None:
+    """Optional D8 — invoke a Node.js wrapper around the WASM verifier.
+
+    The wrapper script (typically carvetrace-verify-wasm/tests/conformance/single_fixture.js)
+    must accept a single positional argument (fixture path) and print compact JSON to
+    stdout with the same shape as Java's --json output : ``{result, failure: {check, attribution}}``.
+
+    Returns None when ``node_script`` is None (WASM not requested) so the rest of the
+    harness keeps its pairwise behaviour.
+    """
+    if node_script is None:
+        return None
+    try:
+        res = subprocess.run(
+            ["node", str(node_script), str(fixture)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except FileNotFoundError:
+        return {
+            "verdict": "WASM-NO-NODE",
+            "axis": None,
+            "attribution": None,
+            "error": "node executable not found on PATH",
+        }
+    try:
+        out = json.loads(res.stdout)
+    except json.JSONDecodeError as e:
+        return {
+            "verdict": "WASM-CLI-ERROR",
+            "axis": None,
+            "attribution": None,
+            "raw_stdout": res.stdout[:500],
+            "raw_stderr": res.stderr[:500],
+            "error": str(e),
+        }
+    failure = out.get("failure", {}) or {}
+    return {
+        "verdict": out.get("result") or out.get("verdict"),
+        "axis": failure.get("check"),
+        "attribution": failure.get("attribution"),
+        "reason": failure.get("reason"),
+    }
+
+
 def run_java(jar: pathlib.Path, fixture: pathlib.Path) -> dict:
     """Invoke the Java CLI; parse its JSON output."""
     res = subprocess.run(
@@ -203,7 +254,34 @@ def compare(py: dict, jv: dict) -> dict:
     }
 
 
+def parse_args(argv: list[str]) -> tuple[pathlib.Path | None, bool]:
+    """Tiny arg parser : --wasm-runner <path> and a help flag. Avoids the argparse
+    boilerplate so this script stays drop-in for the pre-D8 CI invocations."""
+    wasm = None
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--wasm-runner" and i + 1 < len(argv):
+            wasm = pathlib.Path(argv[i + 1])
+            i += 2
+            continue
+        if argv[i] in ("-h", "--help"):
+            print(
+                "Usage: run_cross_impl.py [--wasm-runner <node-script>]\n\n"
+                "  Java path:   $CARVETRACE_VERIFY_CLI or default jar location\n"
+                "  Python path: in-process via carvetrace_verify\n"
+                "  WASM path:   optional, requires `node` on PATH and a wrapper\n"
+                "               script that prints JSON {result, failure: {...}} for"
+                "               a single fixture argument\n"
+            )
+            return None, True
+        i += 1
+    return wasm, False
+
+
 def main() -> int:
+    wasm_runner, asked_help = parse_args(sys.argv[1:])
+    if asked_help:
+        return 0
     jar_path = pathlib.Path(
         __import__("os").environ.get("CARVETRACE_VERIFY_CLI", str(DEFAULT_JAR))
     )
@@ -211,13 +289,19 @@ def main() -> int:
         print(f"ERROR: Java CLI jar not found at {jar_path}", file=sys.stderr)
         print("Build it with:  cd carvetrace-verify && mvn -DskipTests package", file=sys.stderr)
         return 2
+    if wasm_runner is not None and not wasm_runner.exists():
+        print(f"ERROR: --wasm-runner path not found: {wasm_runner}", file=sys.stderr)
+        return 2
 
     fixtures: list[pathlib.Path] = []
     for sub in ("valid", "tampered"):
         fixtures.extend(sorted((CORPUS / sub).iterdir()))
     fixtures = [f for f in fixtures if f.suffix == ".ctp"]
 
-    print(f"Cross-impl harness: {len(fixtures)} fixtures, jar={jar_path}")
+    wasm_status = "ON" if wasm_runner else "OFF (pairwise Java↔Python only)"
+    print(
+        f"Cross-impl harness: {len(fixtures)} fixtures, jar={jar_path}, wasm={wasm_status}"
+    )
     print()
 
     rows: list[dict] = []
@@ -228,31 +312,54 @@ def main() -> int:
         buf = fp.read_bytes()
         py_result = run_python(buf)
         jv_result = run_java(jar_path, fp)
+        wm_result = run_wasm(wasm_runner, fp) if wasm_runner else None
         agreement = compare(py_result, jv_result)
-        if agreement["full_agreement"]:
+        # D8 — three-way agreement : the WASM verdict must also match (normalised).
+        three_way_ok = agreement["full_agreement"]
+        if wm_result is not None:
+            wm_norm = normalize_verdict(wm_result.get("verdict"))
+            jv_norm = normalize_verdict(jv_result["verdict"])
+            wasm_verdict_match = wm_norm == jv_norm
+            wasm_axis_match = True
+            if wm_norm != "PASS":
+                wasm_axis_match = wm_result.get("axis") == jv_result.get("axis")
+            three_way_ok = three_way_ok and wasm_verdict_match and wasm_axis_match
+            agreement["wasm_verdict_match"] = wasm_verdict_match
+            agreement["wasm_axis_match"] = wasm_axis_match
+            agreement["three_way_agreement"] = three_way_ok
+
+        if three_way_ok:
             full_agreements += 1
         else:
             disagreements += 1
 
-        rows.append({
+        row = {
             "fixture": fp.name,
             "kind": fp.parent.name,
             "python": py_result,
             "java": jv_result,
             "agreement": agreement,
-        })
+        }
+        if wm_result is not None:
+            row["wasm"] = wm_result
+        rows.append(row)
 
-        v = "✓" if agreement["full_agreement"] else "✗"
-        print(
+        v = "✓" if three_way_ok else "✗"
+        line = (
             f"  {v} {fp.name:55} "
-            f"py={py_result['verdict']:8} {py_result['axis'] or '—':18} "
-            f"jv={jv_result['verdict']:8} {jv_result['axis'] or '—':18}"
+            f"py={py_result['verdict']:8} jv={jv_result['verdict']:8}"
         )
-        if not agreement["full_agreement"]:
+        if wm_result is not None:
+            line += f" wm={wm_result.get('verdict','?'):8}"
+        print(line)
+        if not three_way_ok:
             print(
                 f"      DIFF  verdict={agreement['verdict_match']}  "
                 f"axis={agreement['axis_match']}  attribution={agreement['attribution_match']}"
             )
+            if wm_result is not None:
+                print(f"      wasm.diff = {agreement.get('wasm_verdict_match')} / {agreement.get('wasm_axis_match')}")
+                print(f"      wasm.attribution = {wm_result.get('attribution')!r}")
             print(f"      py.attribution = {py_result['attribution']!r}")
             print(f"      jv.attribution = {jv_result['attribution']!r}")
 
@@ -261,6 +368,7 @@ def main() -> int:
             "fixtures": len(fixtures),
             "full_agreements": full_agreements,
             "disagreements": disagreements,
+            "wasm_enabled": wasm_runner is not None,
         },
         "axis_mapping": {k: v for k, v in PY_STEP_TO_JAVA_AXIS.items()},
         "rows": rows,
