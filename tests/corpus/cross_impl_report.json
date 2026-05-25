@@ -1,8 +1,9 @@
 {
   "summary": {
     "fixtures": 22,
-    "full_agreements": 6,
-    "disagreements": 16
+    "full_agreements": 22,
+    "disagreements": 0,
+    "wasm_enabled": true
   },
   "axis_mapping": {
     "01_MAGIC_BYTES": "file_format",
@@ -33,16 +34,25 @@
         "attribution": null
       },
       "java": {
-        "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       },
       "agreement": {
-        "verdict_match": false,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       }
     },
     {
@@ -55,16 +65,25 @@
         "attribution": null
       },
       "java": {
-        "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       },
       "agreement": {
-        "verdict_match": false,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       }
     },
     {
@@ -77,16 +96,25 @@
         "attribution": null
       },
       "java": {
-        "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       },
       "agreement": {
-        "verdict_match": false,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       }
     },
     {
@@ -99,16 +127,25 @@
         "attribution": null
       },
       "java": {
-        "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       },
       "agreement": {
-        "verdict_match": false,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "verdict_match": true,
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "VERIFIED",
+        "axis": null,
+        "attribution": null,
+        "reason": null
       }
     },
     {
@@ -124,13 +161,22 @@
         "verdict": "FAILED",
         "axis": "file_format",
         "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "reason": "bad magic \u2014 not a .ctp file (expected CTP1)"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
         "attribution_match": true,
-        "full_agreement": true
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "[file] bad magic \u2014 not a .ctp file (expected CTP1)"
       }
     },
     {
@@ -145,14 +191,23 @@
       "java": {
         "verdict": "FAILED",
         "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "attribution": "header",
+        "reason": "CBOR header is not a map"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
-        "attribution_match": false,
-        "full_agreement": false
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header",
+        "reason": "[header] Io(Error { kind: UnexpectedEof, message: \"failed to fill whole buffer\" })"
       }
     },
     {
@@ -168,13 +223,22 @@
         "verdict": "FAILED",
         "axis": "file_format",
         "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "reason": "payload length mismatch: header.len=513 but file has 512 trailing bytes"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
         "attribution_match": true,
-        "full_agreement": true
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "[file] payload length mismatch: header.len=513 but file has 512 trailing bytes"
       }
     },
     {
@@ -190,13 +254,22 @@
         "verdict": "FAILED",
         "axis": "file_format",
         "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "reason": "payload length mismatch: header.len=513 but file has 535 trailing bytes"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
         "attribution_match": true,
-        "full_agreement": true
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "[file] payload length mismatch: header.len=513 but file has 535 trailing bytes"
       }
     },
     {
@@ -211,14 +284,23 @@
       "java": {
         "verdict": "FAILED",
         "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "attribution": "header",
+        "reason": "malformed CBOR header \u2014 bundle structure does not match .ctp v1 framing"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
-        "attribution_match": false,
-        "full_agreement": false
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header",
+        "reason": "[header] Syntax(1)"
       }
     },
     {
@@ -233,14 +315,23 @@
       "java": {
         "verdict": "FAILED",
         "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "attribution": "header.h",
+        "reason": "header.h does not match SHA-256 over payload bytes"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
-        "attribution_match": false,
-        "full_agreement": false
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header.h",
+        "reason": "[header.h] header.h does not match SHA-256 over payload bytes"
       }
     },
     {
@@ -254,15 +345,24 @@
       },
       "java": {
         "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "axis": "signature",
+        "attribution": "CtpWitnessProof.proof_signature",
+        "reason": "ECDSA P-256 signature does not verify under the producer's public key"
       },
       "agreement": {
         "verdict_match": true,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "signature",
+        "attribution": "CtpWitnessProof.proof_signature",
+        "reason": "ECDSA P-256 signature does not verify under the producer's public key"
       }
     },
     {
@@ -276,15 +376,24 @@
       },
       "java": {
         "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "axis": "signature",
+        "attribution": "CtpWitnessProof.proof_signature",
+        "reason": "ECDSA P-256 signature does not verify under the producer's public key"
       },
       "agreement": {
         "verdict_match": true,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "signature",
+        "attribution": "CtpWitnessProof.proof_signature",
+        "reason": "proof_signature is not a valid DER ECDSA signature"
       }
     },
     {
@@ -298,15 +407,24 @@
       },
       "java": {
         "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint",
+        "reason": "key_fingerprint does not match SHA-256 of embedded SPKI DER"
       },
       "agreement": {
         "verdict_match": true,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "ERROR",
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint",
+        "reason": "key_fingerprint does not match SHA-256 of embedded SPKI DER"
       }
     },
     {
@@ -321,14 +439,23 @@
       "java": {
         "verdict": "FAILED",
         "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "attribution": "alg",
+        "reason": "unsupported header.alg: 'BLAKE3' (this verifier supports 'SHA256')"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
-        "attribution_match": false,
-        "full_agreement": false
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "alg",
+        "reason": "[alg] unsupported header.alg: 'BLAKE3' (this verifier supports 'SHA256')"
       }
     },
     {
@@ -342,15 +469,24 @@
       },
       "java": {
         "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "axis": "chain_integrity",
+        "attribution": "ProofSubject.from_hash",
+        "reason": "subject.from_hash does not match anchors[0]"
       },
       "agreement": {
         "verdict_match": true,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "chain_integrity",
+        "attribution": "ProofSubject.from_hash",
+        "reason": "subject.from_hash does not match anchors[0]"
       }
     },
     {
@@ -364,15 +500,24 @@
       },
       "java": {
         "verdict": "FAILED",
-        "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint",
+        "reason": "key_fingerprint does not match SHA-256 of embedded SPKI DER"
       },
       "agreement": {
         "verdict_match": true,
-        "axis_match": false,
-        "attribution_match": false,
-        "full_agreement": false
+        "axis_match": true,
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "ERROR",
+        "axis": "producer_identity",
+        "attribution": "ProducerIdentity.key_fingerprint",
+        "reason": "key_fingerprint does not match SHA-256 of embedded SPKI DER"
       }
     },
     {
@@ -387,14 +532,23 @@
       "java": {
         "verdict": "FAILED",
         "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "attribution": "alg",
+        "reason": "unsupported header.alg: 'BLAKE3' (this verifier supports 'SHA256')"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
-        "attribution_match": false,
-        "full_agreement": false
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "alg",
+        "reason": "[alg] unsupported header.alg: 'BLAKE3' (this verifier supports 'SHA256')"
       }
     },
     {
@@ -410,13 +564,22 @@
         "verdict": "FAILED",
         "axis": "file_format",
         "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "reason": "payload length mismatch: header.len=513 but file has 505 trailing bytes"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
         "attribution_match": true,
-        "full_agreement": true
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "[file] payload length mismatch: header.len=513 but file has 505 trailing bytes"
       }
     },
     {
@@ -431,14 +594,23 @@
       "java": {
         "verdict": "FAILED",
         "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "attribution": "header.h",
+        "reason": "header.h does not match SHA-256 over payload bytes"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
-        "attribution_match": false,
-        "full_agreement": false
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "header.h",
+        "reason": "[header.h] header.h does not match SHA-256 over payload bytes"
       }
     },
     {
@@ -454,13 +626,22 @@
         "verdict": "FAILED",
         "axis": "file_format",
         "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "reason": "payload length mismatch: header.len=514 but file has 513 trailing bytes"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
         "attribution_match": true,
-        "full_agreement": true
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "[file] payload length mismatch: header.len=514 but file has 513 trailing bytes"
       }
     },
     {
@@ -475,14 +656,23 @@
       "java": {
         "verdict": "FAILED",
         "axis": "file_format",
-        "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "attribution": "ct",
+        "reason": "unsupported header.ct: 'application/carvetrace.witness.v9' (this verifier supports 'application/carvetrace.witness.v1')"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
-        "attribution_match": false,
-        "full_agreement": false
+        "attribution_match": true,
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "ct",
+        "reason": "[ct] unsupported header.ct: 'application/carvetrace.witness.v9' (this verifier supports 'application/carvetrace.witness.v1')"
       }
     },
     {
@@ -498,13 +688,22 @@
         "verdict": "FAILED",
         "axis": "file_format",
         "attribution": "file",
-        "reason": "bad magic \u2014 not an .owp file"
+        "reason": "payload length mismatch: header.len=513 but file has 514 trailing bytes"
       },
       "agreement": {
         "verdict_match": true,
         "axis_match": true,
         "attribution_match": true,
-        "full_agreement": true
+        "full_agreement": true,
+        "wasm_verdict_match": true,
+        "wasm_axis_match": true,
+        "three_way_agreement": true
+      },
+      "wasm": {
+        "verdict": "FAILED",
+        "axis": "file_format",
+        "attribution": "file",
+        "reason": "[file] payload length mismatch: header.len=513 but file has 514 trailing bytes"
       }
     }
   ]
