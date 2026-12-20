@@ -17,7 +17,7 @@ Usage:
 Environment:
   CARVETRACE_VERIFY_JAR  Path to the carvetrace-verify CLI jar.
                          Default:
-                         /home/othman/projects/carvetrace-verify/target/
+                         ~/projects/carvetrace-verify/target/
                          carvetrace-verify-0.1.0-SNAPSHOT-cli.jar
 
   CARVETRACE_HARNESS_FIXTURES  Directory where .ctp + .json files land.
